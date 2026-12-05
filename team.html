@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="description" content="Pure Wash local order dashboard for the team.">
+  <title>Team orders — Pure Wash</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="team-page">
+  <div class="topline">
+    <p>Pure Wash · Team orders</p>
+    <a href="index.html">Open the shop <span aria-hidden="true">↗</span></a>
+  </div>
+  <header class="site-header">
+    <a class="wordmark" href="index.html" aria-label="Pure Wash home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      Pure Wash<span class="wordmark-period">.</span>
+    </a>
+    <a class="header-checkout" href="checkout.html"><span aria-hidden="true">←</span> Checkout</a>
+  </header>
+
+  <main class="team-main">
+    <div class="team-heading">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-rule"></span> Order desk</p>
+        <h1>Team orders<span class="wordmark-period">.</span></h1>
+        <p>Orders saved in this browser.</p>
+      </div>
+      <button id="clear-orders" class="button button-clear" type="button">Clear demo orders</button>
+    </div>
+
+    <aside class="team-notice">
+      <strong>Local to this device</strong>
+      <p>Browser storage is only available on this device and browser. To share orders with your team, configure <code>TEAM_WEBHOOK_URL</code> in checkout.html to connect a shared sheet or endpoint.</p>
+    </aside>
+
+    <p id="orders-status" class="orders-status" role="status" aria-live="polite"></p>
+    <div class="team-table-wrap">
+      <table class="team-table">
+        <thead>
+          <tr>
+            <th scope="col">Order time</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Phone</th>
+            <th scope="col">PIN</th>
+            <th scope="col">Address</th>
+            <th scope="col">Notes</th>
+            <th scope="col">Pack</th>
+            <th scope="col">Qty</th>
+            <th scope="col">Subtotal</th>
+            <th scope="col">Delivery</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody id="orders-list"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <a class="wordmark footer-wordmark" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      Pure Wash<span class="wordmark-period">.</span>
+    </a>
+    <p>Order desk · Local browser data</p>
+    <a href="index.html#shop">Back to shop <span aria-hidden="true">↗</span></a>
+  </footer>
+
+  <script>
+    const ordersList = document.getElementById("orders-list");
+    const ordersStatus = document.getElementById("orders-status");
+
+    function displayValue(value) {
+      return value === undefined || value === null || value === "" ? "—" : String(value);
+    }
+
+    function displayMoney(value) {
+      return Number.isFinite(Number(value)) ? "₹" + Number(value).toLocaleString("en-IN") : "—";
+    }
+
+    function renderOrders() {
+      ordersList.replaceChildren();
+      let orders;
+      try {
+        const savedOrders = localStorage.getItem("pureWashTeamOrders");
+        orders = savedOrders ? JSON.parse(savedOrders) : [];
+      } catch (error) {
+        ordersStatus.textContent = "Could not read saved orders. Browser storage may contain invalid order data.";
+        return;
+      }
+
+      if (!Array.isArray(orders)) {
+        ordersStatus.textContent = "Saved order data is not in the expected format.";
+        return;
+      }
+      if (orders.length === 0) {
+        ordersStatus.textContent = "No orders saved on this device yet.";
+        return;
+      }
+
+      const columns = [
+        ["Order time", function (order) {
+          const date = new Date(order.orderTime);
+          return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+        }],
+        ["Customer", function (order) { return displayValue(order.customerName); }],
+        ["Phone", function (order) { return displayValue(order.phone); }],
+        ["PIN", function (order) { return displayValue(order.pin); }],
+        ["Address", function (order) { return displayValue(order.address); }],
+        ["Notes", function (order) { return displayValue(order.notes); }],
+        ["Pack", function (order) { return displayValue(order.pack); }],
+        ["Qty", function (order) { return displayValue(order.quantity); }],
+        ["Subtotal", function (order) { return displayMoney(order.subtotal); }],
+        ["Delivery", function (order) { return displayMoney(order.deliveryFee); }],
+        ["Total", function (order) { return displayMoney(order.total); }]
+      ];
+
+      orders.slice().reverse().forEach(function (order) {
+        const row = document.createElement("tr");
+        columns.forEach(function (column) {
+          const cell = document.createElement("td");
+          cell.dataset.label = column[0];
+          cell.textContent = column[1](order);
+          row.appendChild(cell);
+        });
+        ordersList.appendChild(row);
+      });
+      ordersStatus.textContent = orders.length + (orders.length === 1 ? " order saved." : " orders saved.");
+    }
+
+    document.getElementById("clear-orders").addEventListener("click", function () {
+      if (!window.confirm("Clear all Pure Wash demo orders saved in this browser?")) return;
+      try {
+        localStorage.removeItem("pureWashTeamOrders");
+      } catch (error) {
+        ordersStatus.textContent = "Could not clear saved orders. Check browser storage and try again.";
+        return;
+      }
+      renderOrders();
+      ordersStatus.textContent = "Demo orders cleared from this browser.";
+    });
+
+    renderOrders();
+  </script>
+</body>
+</html>
