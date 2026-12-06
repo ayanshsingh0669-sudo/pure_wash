@@ -40,11 +40,12 @@
         <div id="order-content" class="order-content" aria-live="polite"></div>
         <div class="summary-costs">
           <div class="summary-cost-row"><span>Subtotal</span><strong id="subtotal">—</strong></div>
-          <div class="summary-cost-row"><span>Delivery</span><strong id="delivery-fee">Enter a 6-digit PIN</strong></div>
+          <div class="summary-cost-row"><span>Speed Post delivery</span><strong id="delivery-fee">Enter a 6-digit PIN</strong></div>
           <div class="summary-total"><span>Total</span><strong id="order-total">—</strong></div>
         </div>
+        <p id="shipping-weight" class="summary-footnote"></p>
         <a class="summary-continue" href="index.html#shop">Add or change an item <span aria-hidden="true">↗</span></a>
-        <p class="summary-footnote">No payment is collected on this page.</p>
+        <p class="summary-footnote">Delivery estimate is from Dwarka, New Delhi (110075). No payment is collected on this page.</p>
       </section>
 
       <section class="details-panel" aria-labelledby="details-title">
@@ -66,8 +67,19 @@
           <label for="customer-notes">Anything else? <span class="optional-label">OPTIONAL</span></label>
           <textarea id="customer-notes" name="notes" rows="2" placeholder="A useful delivery note" maxlength="300"></textarea>
 
-          <button class="button button-primary checkout-submit" type="submit">Confirm order <span aria-hidden="true">→</span></button>
-          <p class="form-privacy">Orders are saved in this browser. Add a team webhook to share them across devices.</p>
+          <fieldset class="payment-method">
+            <legend>Select Payment Method <span aria-hidden="true">*</span></legend>
+            <label class="upi-option" for="payment-upi">
+              <input id="payment-upi" name="paymentMethod" type="radio" value="UPI" required>
+              <span class="upi-option-copy"><strong>UPI</strong><span>Available now</span></span>
+            </label>
+            <p id="upi-note" class="upi-note" hidden>UPI selected. Payment instructions will be shared after we confirm your order.</p>
+            <button id="other-payment" class="other-payment-button" type="button">Choose another payment option</button>
+            <p id="other-payment-note" class="other-payment-note" role="status" hidden>Only UPI is available right now.</p>
+          </fieldset>
+
+          <button class="button button-primary checkout-submit" type="submit" disabled>Confirm Order <span aria-hidden="true">→</span></button>
+          <p class="form-privacy">Orders are saved in this browser. Configure the team webhook to share them across devices.</p>
           <p id="confirmation" class="confirmation-message" role="status" hidden></p>
         </form>
       </section>
@@ -84,7 +96,7 @@
   </footer>
 
   <script>
-    const TEAM_WEBHOOK_URL = "";
+    const TEAM_WEBHOOK_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
     const PACK_PRICES = {
       "500 ml": 57,
       "850 ml": 93,
@@ -93,17 +105,30 @@
       "850 ml + 850 ml — Mega Value Offer": 165,
       "2 Litre + Free Soap": 210
     };
+    const PACK_WEIGHTS_KG = {
+      "500 ml": 0.5,
+      "850 ml": 0.85,
+      "1 Litre": 1,
+      "2 Litre": 2,
+      "850 ml + 850 ml — Mega Value Offer": 1.7,
+      "2 Litre + Free Soap": 2.2
+    };
     const form = document.getElementById("checkout-form");
     const query = new URLSearchParams(window.location.search);
     const pack = query.get("pack");
     const quantity = Number(query.get("quantity"));
     const unitPrice = Number(query.get("unitPrice"));
+    const packWeightKg = Number(query.get("weightKg"));
     const orderContent = document.getElementById("order-content");
     const submitButton = form.querySelector('button[type="submit"]');
+    const paymentOptions = form.querySelectorAll('input[name="paymentMethod"]');
     let deliveryFee = null;
 
     function formatRupees(amount) {
-      return "₹" + amount.toLocaleString("en-IN");
+      return "₹" + amount.toLocaleString("en-IN", {
+        minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+        maximumFractionDigits: 2
+      });
     }
 
     function updateDelivery() {
@@ -117,17 +142,29 @@
         return;
       }
 
-      deliveryFee = subtotal >= 300 ? 0
-        : pin.startsWith("110") ? 20
-        : Number(pin.slice(0, 2)) >= 12 && Number(pin.slice(0, 2)) <= 28 ? 40
-        : 70;
+      const firstTwoDigits = pin.slice(0, 2);
+      const zone = pin.startsWith("110") ? { base: 45, perExtraKg: 15 }
+        : ["12", "13", "20", "24", "25", "26"].includes(firstTwoDigits) ? { base: 65, perExtraKg: 25 }
+        : { base: 95, perExtraKg: 40 };
+      const billableExtraWeight = Math.max(0, (packWeightKg * quantity) - 1);
+      deliveryFee = zone.base + (billableExtraWeight * zone.perExtraKg);
       feeLabel.textContent = formatRupees(deliveryFee);
       totalLabel.textContent = formatRupees(subtotal + deliveryFee);
+      document.getElementById("shipping-weight").textContent =
+        "Approx. " + (packWeightKg * quantity).toLocaleString("en-IN") +
+        " kg total, including packaging. Delivery is prorated per kg above 1 kg.";
+      updateSubmitState();
+    }
+
+    function updateSubmitState() {
+      const upiSelected = form.querySelector('input[name="paymentMethod"]:checked');
+      submitButton.disabled = !validOrder || deliveryFee === null || !upiSelected;
     }
 
     const validOrder = typeof pack === "string" &&
       Object.prototype.hasOwnProperty.call(PACK_PRICES, pack) &&
       unitPrice === PACK_PRICES[pack] &&
+      packWeightKg === PACK_WEIGHTS_KG[pack] &&
       Number.isInteger(quantity) && quantity >= 1 && quantity <= 99;
     const subtotal = validOrder ? PACK_PRICES[pack] * quantity : 0;
 
@@ -148,6 +185,9 @@
       orderContent.appendChild(line);
       document.getElementById("subtotal").textContent = formatRupees(subtotal);
       document.getElementById("customer-pin").addEventListener("input", updateDelivery);
+      document.getElementById("customer-pin").addEventListener("input", updateSubmitState);
+      document.getElementById("shipping-weight").textContent =
+        "Approx. " + (packWeightKg * quantity).toLocaleString("en-IN") + " kg total, including packaging.";
       updateDelivery();
     } else {
       const empty = document.createElement("div");
@@ -163,25 +203,47 @@
       submitButton.disabled = true;
     }
 
+    paymentOptions.forEach(function (option) {
+      option.addEventListener("change", function () {
+        const selected = option.value === "UPI" && option.checked;
+        option.closest(".upi-option").classList.toggle("is-selected", selected);
+        document.getElementById("upi-note").hidden = !selected;
+        updateSubmitState();
+      });
+    });
+
+    document.getElementById("other-payment").addEventListener("click", function () {
+      document.getElementById("other-payment-note").hidden = false;
+    });
+
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (!validOrder || !form.reportValidity()) return;
       updateDelivery();
-      if (deliveryFee === null) return;
+      if (deliveryFee === null || !form.querySelector('input[name="paymentMethod"]:checked')) return;
 
+      const name = document.getElementById("customer-name").value.trim();
+      const phone = document.getElementById("customer-phone").value.trim();
+      const pin = document.getElementById("customer-pin").value;
+      const address = document.getElementById("customer-address").value.trim();
+      const notes = document.getElementById("customer-notes").value.trim();
       const order = {
         orderTime: new Date().toISOString(),
-        customerName: document.getElementById("customer-name").value.trim(),
-        phone: document.getElementById("customer-phone").value.trim(),
-        pin: document.getElementById("customer-pin").value,
-        address: document.getElementById("customer-address").value.trim(),
-        notes: document.getElementById("customer-notes").value.trim(),
+        name: name,
+        customerName: name,
+        phone: phone,
+        pin: pin,
+        address: address,
+        notes: notes,
         pack: pack,
         unitPrice: unitPrice,
+        qty: quantity,
         quantity: quantity,
         subtotal: subtotal,
+        delivery: deliveryFee,
         deliveryFee: deliveryFee,
-        total: subtotal + deliveryFee
+        total: subtotal + deliveryFee,
+        paymentMethod: "UPI"
       };
 
       let orders;
@@ -212,26 +274,39 @@
 
       submitButton.disabled = true;
       const confirmation = document.getElementById("confirmation");
-      confirmation.textContent = "Thanks, " + order.customerName + ". Your order is saved on this device. ";
+      confirmation.textContent = "Thanks, " + order.name + ". Your order is confirmed and saved on this device. ";
       const teamLink = document.createElement("a");
       teamLink.href = "team.html";
       teamLink.textContent = "Open the team dashboard";
       confirmation.appendChild(teamLink);
       confirmation.hidden = false;
 
-      if (TEAM_WEBHOOK_URL) {
+      if (TEAM_WEBHOOK_URL && TEAM_WEBHOOK_URL !== "PASTE_YOUR_WEB_APP_URL_HERE") {
         try {
-          const response = await fetch(TEAM_WEBHOOK_URL, {
+          await fetch(TEAM_WEBHOOK_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(order)
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body: JSON.stringify({
+              name: order.name,
+              phone: order.phone,
+              pin: order.pin,
+              address: order.address,
+              notes: order.notes,
+              pack: order.pack,
+              qty: order.qty,
+              subtotal: order.subtotal,
+              delivery: order.delivery,
+              total: order.total
+            })
           });
-          if (!response.ok) throw new Error("Webhook returned HTTP " + response.status);
-          confirmation.append(" The team endpoint received the order.");
+          confirmation.append(" A request was sent to the team endpoint.");
         } catch (error) {
           confirmation.append(" The order is saved locally, but the team endpoint could not be reached.");
           console.error("Pure Wash team webhook failed:", error);
         }
+      } else {
+        confirmation.append(" The team webhook is not configured yet.");
       }
       confirmation.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });

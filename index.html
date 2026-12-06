@@ -91,7 +91,7 @@
             <h3 class="pack-name">500 ml</h3>
             <p class="pack-description">A handy bottle for everyday loads.</p>
             <p class="pack-price">₹57</p>
-            <form class="pack-order" data-pack="500 ml" data-unit-price="57">
+            <form class="pack-order" data-pack="500 ml" data-unit-price="57" data-weight-kg="0.5">
               <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 500 ml bottles" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
@@ -113,7 +113,7 @@
             <h3 class="pack-name">850 ml</h3>
             <p class="pack-description">A little extra for the weekly wash.</p>
             <p class="pack-price">₹93</p>
-            <form class="pack-order" data-pack="850 ml" data-unit-price="93">
+            <form class="pack-order" data-pack="850 ml" data-unit-price="93" data-weight-kg="0.85">
               <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 850 ml bottles" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
@@ -135,7 +135,7 @@
             <h3 class="pack-name">1 Litre</h3>
             <p class="pack-description">A good size to keep on hand.</p>
             <p class="pack-price">₹110</p>
-            <form class="pack-order" data-pack="1 Litre" data-unit-price="110">
+            <form class="pack-order" data-pack="1 Litre" data-unit-price="110" data-weight-kg="1">
               <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 1 Litre bottles" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
@@ -157,7 +157,7 @@
             <h3 class="pack-name">2 Litre</h3>
             <p class="pack-description">A larger bottle for a busy household.</p>
             <p class="pack-price">₹210</p>
-            <form class="pack-order" data-pack="2 Litre" data-unit-price="210">
+            <form class="pack-order" data-pack="2 Litre" data-unit-price="210" data-weight-kg="2">
               <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 2 Litre bottles" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
@@ -181,7 +181,7 @@
             <h3 class="pack-name">850 ml + 850 ml — Mega Value Offer</h3>
             <p class="pack-description">Two bottles, one value price.</p>
             <p class="pack-price">₹165</p>
-            <form class="pack-order" data-pack="850 ml + 850 ml — Mega Value Offer" data-unit-price="165">
+            <form class="pack-order" data-pack="850 ml + 850 ml — Mega Value Offer" data-unit-price="165" data-weight-kg="1.7">
               <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 850 ml two-bottle offers" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
@@ -204,7 +204,7 @@
             <h3 class="pack-name">2 Litre + Free Soap</h3>
             <p class="pack-description">A 2 Litre bottle with a soap included.</p>
             <p class="pack-price">₹210</p>
-            <form class="pack-order" data-pack="2 Litre + Free Soap" data-unit-price="210">
+            <form class="pack-order" data-pack="2 Litre + Free Soap" data-unit-price="210" data-weight-kg="2.2">
               <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 2 Litre and free soap offers" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
@@ -242,6 +242,7 @@
         var params = new URLSearchParams({
           pack: form.dataset.pack,
           unitPrice: form.dataset.unitPrice,
+          weightKg: form.dataset.weightKg,
           quantity: form.elements.quantity.value
         });
         window.location.href = "checkout.html?" + params.toString();
