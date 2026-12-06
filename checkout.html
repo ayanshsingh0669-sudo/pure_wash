@@ -38,8 +38,17 @@
           <span class="summary-bag" aria-hidden="true">PW</span>
         </div>
         <div id="order-content" class="order-content" aria-live="polite"></div>
+        <div class="coupon-box">
+          <label for="coupon-code">Coupon code</label>
+          <div class="coupon-entry">
+            <input id="coupon-code" type="text" autocomplete="off" placeholder="Enter code">
+            <button id="apply-coupon" class="button button-clear" type="button">Apply</button>
+          </div>
+          <p id="coupon-message" class="coupon-message" role="status" hidden></p>
+        </div>
         <div class="summary-costs">
           <div class="summary-cost-row"><span>Subtotal</span><strong id="subtotal">—</strong></div>
+          <div id="discount-row" class="summary-cost-row" hidden><span>Coupon discount</span><strong id="coupon-discount">—</strong></div>
           <div class="summary-cost-row"><span>Speed Post delivery</span><strong id="delivery-fee">Enter a 6-digit PIN</strong></div>
           <div class="summary-total"><span>Total</span><strong id="order-total">—</strong></div>
         </div>
@@ -73,13 +82,20 @@
               <input id="payment-upi" name="paymentMethod" type="radio" value="UPI" required>
               <span class="upi-option-copy"><strong>UPI</strong><span>Available now</span></span>
             </label>
-            <p id="upi-note" class="upi-note" hidden>UPI selected. Payment instructions will be shared after we confirm your order.</p>
+            <div id="upi-payment-details" class="upi-payment-details" hidden>
+              <p class="upi-note">Test payment only · UPI ID: <strong>purewash-test@upi</strong>. Do not send real money using this demo QR.</p>
+              <div class="test-qr-card">
+                <svg id="test-qr" class="test-qr" viewBox="0 0 29 29" role="img" aria-label="Fake test-only UPI QR code"></svg>
+                <span>TEST QR · NOT FOR PAYMENT</span>
+              </div>
+            </div>
             <button id="other-payment" class="other-payment-button" type="button">Choose another payment option</button>
             <p id="other-payment-note" class="other-payment-note" role="status" hidden>Only UPI is available right now.</p>
           </fieldset>
 
+          <button id="iq-bypass" class="iq-bypass" type="button">IQ</button>
           <button class="button button-primary checkout-submit" type="submit" disabled>Confirm Order <span aria-hidden="true">→</span></button>
-          <p class="form-privacy">Orders are saved in this browser. Configure the team webhook to share them across devices.</p>
+          <p class="form-privacy">The IQ test bypass is for demonstrations only. This static page does not process payments.</p>
           <p id="confirmation" class="confirmation-message" role="status" hidden></p>
         </form>
       </section>
@@ -96,7 +112,15 @@
   </footer>
 
   <script>
-    const TEAM_WEBHOOK_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+    const TEAM_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzC3H9Nqm0U10iyLNlPoiwnQH8aIIL_3zTkah_tq0vbrpFvFVVvmo902kxe58OgvtxvfA/exec";
+    const ORDER_STORAGE_KEY = "pureWashTeamOrders";
+    const ORDER_STATUSES = [
+      "Order Confirmed",
+      "Order Being Packaged",
+      "Out for Delivery",
+      "Order Arrived",
+      "Completed / Delivered"
+    ];
     const PACK_PRICES = {
       "500 ml": 57,
       "850 ml": 93,
@@ -113,6 +137,10 @@
       "850 ml + 850 ml — Mega Value Offer": 1.7,
       "2 Litre + Free Soap": 2.2
     };
+    const COUPONS = {
+      FIRST10: { type: "percent", value: 10 },
+      DWARKA20: { type: "fixed", value: 20, dwarkaOnly: true }
+    };
     const form = document.getElementById("checkout-form");
     const query = new URLSearchParams(window.location.search);
     const pack = query.get("pack");
@@ -122,6 +150,12 @@
     const orderContent = document.getElementById("order-content");
     const submitButton = form.querySelector('button[type="submit"]');
     const paymentOptions = form.querySelectorAll('input[name="paymentMethod"]');
+    const couponInput = document.getElementById("coupon-code");
+    const couponMessage = document.getElementById("coupon-message");
+    const customerAddress = document.getElementById("customer-address");
+    const customerPin = document.getElementById("customer-pin");
+    let activeCoupon = null;
+    let couponDiscount = 0;
     let deliveryFee = null;
 
     function formatRupees(amount) {
@@ -131,28 +165,64 @@
       });
     }
 
-    function updateDelivery() {
-      const pin = document.getElementById("customer-pin").value;
-      const feeLabel = document.getElementById("delivery-fee");
+    function isDwarkaAddress() {
+      return /dwarka/i.test(customerAddress.value);
+    }
+
+    function isDwarkaPin(pin) {
+      return ["110075", "110077", "110078"].some(function (prefix) {
+        return pin.startsWith(prefix);
+      });
+    }
+
+    function getDeliveryZone(pin) {
+      const firstTwoDigits = pin.slice(0, 2);
+      if (pin.startsWith("110")) return { base: 45, perExtraKg: 15 };
+      if (["12", "13", "20", "24", "25", "26"].includes(firstTwoDigits)) {
+        return { base: 65, perExtraKg: 25 };
+      }
+      return { base: 95, perExtraKg: 40 };
+    }
+
+    function updateTotals() {
+      const discountedSubtotal = Math.max(0, subtotal - couponDiscount);
+      document.getElementById("subtotal").textContent = formatRupees(subtotal);
+      document.getElementById("discount-row").hidden = couponDiscount === 0;
+      document.getElementById("coupon-discount").textContent = "−" + formatRupees(couponDiscount);
+      const deliveryLabel = document.getElementById("delivery-fee");
       const totalLabel = document.getElementById("order-total");
-      if (!/^[0-9]{6}$/.test(pin)) {
-        deliveryFee = null;
-        feeLabel.textContent = "Enter a 6-digit PIN";
+      if (deliveryFee === null) {
+        deliveryLabel.textContent = isDwarkaAddress() ? formatRupees(0) + " · Dwarka" : "Enter a 6-digit PIN";
         totalLabel.textContent = "—";
         return;
       }
+      deliveryLabel.textContent = deliveryFee === 0 ? formatRupees(0) + " · Dwarka" : formatRupees(deliveryFee);
+      totalLabel.textContent = formatRupees(discountedSubtotal + deliveryFee);
+    }
 
-      const firstTwoDigits = pin.slice(0, 2);
-      const zone = pin.startsWith("110") ? { base: 45, perExtraKg: 15 }
-        : ["12", "13", "20", "24", "25", "26"].includes(firstTwoDigits) ? { base: 65, perExtraKg: 25 }
-        : { base: 95, perExtraKg: 40 };
-      const billableExtraWeight = Math.max(0, (packWeightKg * quantity) - 1);
-      deliveryFee = zone.base + (billableExtraWeight * zone.perExtraKg);
-      feeLabel.textContent = formatRupees(deliveryFee);
-      totalLabel.textContent = formatRupees(subtotal + deliveryFee);
+    function updateDelivery() {
+      const pin = customerPin.value;
+      const dwarka = isDwarkaPin(pin) || isDwarkaAddress();
+      if (dwarka) {
+        deliveryFee = 0;
+      } else if (!/^[0-9]{6}$/.test(pin)) {
+        deliveryFee = null;
+      } else {
+        const zone = getDeliveryZone(pin);
+        const billableExtraWeight = Math.max(0, (packWeightKg * quantity) - 1);
+        deliveryFee = zone.base + (billableExtraWeight * zone.perExtraKg);
+      }
+
       document.getElementById("shipping-weight").textContent =
         "Approx. " + (packWeightKg * quantity).toLocaleString("en-IN") +
         " kg total, including packaging. Delivery is prorated per kg above 1 kg.";
+      if (activeCoupon && activeCoupon.dwarkaOnly && !dwarka) {
+        activeCoupon = null;
+        couponDiscount = 0;
+        couponMessage.textContent = "DWARKA20 was removed because the delivery address is no longer in Dwarka.";
+        couponMessage.hidden = false;
+      }
+      updateTotals();
       updateSubmitState();
     }
 
@@ -184,11 +254,12 @@
       line.append(productDetails, lineTotal);
       orderContent.appendChild(line);
       document.getElementById("subtotal").textContent = formatRupees(subtotal);
-      document.getElementById("customer-pin").addEventListener("input", updateDelivery);
-      document.getElementById("customer-pin").addEventListener("input", updateSubmitState);
+      customerPin.addEventListener("input", updateDelivery);
+      customerAddress.addEventListener("input", updateDelivery);
       document.getElementById("shipping-weight").textContent =
         "Approx. " + (packWeightKg * quantity).toLocaleString("en-IN") + " kg total, including packaging.";
       updateDelivery();
+      generateTestQr();
     } else {
       const empty = document.createElement("div");
       empty.className = "empty-order";
@@ -203,11 +274,100 @@
       submitButton.disabled = true;
     }
 
+    function generateTestQr() {
+      const svg = document.getElementById("test-qr");
+      const size = 21;
+      const reserved = Array.from({ length: size }, function () { return Array(size).fill(false); });
+      function finder(x, y) {
+        for (let row = -1; row <= 7; row++) {
+          for (let column = -1; column <= 7; column++) {
+            const px = x + column;
+            const py = y + row;
+            if (px < 0 || py < 0 || px >= size || py >= size) continue;
+            reserved[py][px] = true;
+            if (row >= 0 && row <= 6 && column >= 0 && column <= 6) {
+              const edge = row === 0 || row === 6 || column === 0 || column === 6;
+              const center = row >= 2 && row <= 4 && column >= 2 && column <= 4;
+              if (edge || center) {
+                const cell = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                cell.setAttribute("x", String(px));
+                cell.setAttribute("y", String(py));
+                cell.setAttribute("width", "1");
+                cell.setAttribute("height", "1");
+                cell.setAttribute("fill", "#1F2937");
+                svg.appendChild(cell);
+              }
+            }
+          }
+        }
+      }
+      finder(0, 0);
+      finder(14, 0);
+      finder(0, 14);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (reserved[y][x]) continue;
+          if ((x * 7 + y * 11 + x * y) % 3 !== 0) {
+            const cell = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            cell.setAttribute("x", String(x));
+            cell.setAttribute("y", String(y));
+            cell.setAttribute("width", "1");
+            cell.setAttribute("height", "1");
+            cell.setAttribute("fill", "#1F2937");
+            svg.appendChild(cell);
+          }
+        }
+      }
+    }
+
+    function applyCoupon() {
+      const code = couponInput.value.trim().toUpperCase();
+      const coupon = COUPONS[code];
+      if (!coupon) {
+        activeCoupon = null;
+        couponDiscount = 0;
+        couponMessage.textContent = "That coupon code is not valid.";
+        couponMessage.classList.add("is-error");
+        couponMessage.hidden = false;
+        updateTotals();
+        return;
+      }
+      const dwarka = isDwarkaPin(customerPin.value) || isDwarkaAddress();
+      if (coupon.dwarkaOnly && !dwarka) {
+        activeCoupon = null;
+        couponDiscount = 0;
+        couponMessage.textContent = "DWARKA20 is available for Dwarka deliveries only.";
+        couponMessage.classList.add("is-error");
+        couponMessage.hidden = false;
+        updateTotals();
+        return;
+      }
+      activeCoupon = { code: code, dwarkaOnly: Boolean(coupon.dwarkaOnly) };
+      couponDiscount = Math.min(subtotal, coupon.type === "percent"
+        ? Math.round(subtotal * coupon.value / 100)
+        : coupon.value);
+      couponMessage.textContent = code + " applied. You saved " + formatRupees(couponDiscount) + ".";
+      couponMessage.classList.remove("is-error");
+      couponMessage.hidden = false;
+      updateTotals();
+    }
+
+    document.getElementById("apply-coupon").addEventListener("click", applyCoupon);
+    couponInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        applyCoupon();
+      }
+    });
+
+    document.getElementById("customer-pin").addEventListener("input", updateDelivery);
+    document.getElementById("customer-address").addEventListener("input", updateDelivery);
+
     paymentOptions.forEach(function (option) {
       option.addEventListener("change", function () {
         const selected = option.value === "UPI" && option.checked;
         option.closest(".upi-option").classList.toggle("is-selected", selected);
-        document.getElementById("upi-note").hidden = !selected;
+        document.getElementById("upi-payment-details").hidden = !selected;
         updateSubmitState();
       });
     });
@@ -216,18 +376,42 @@
       document.getElementById("other-payment-note").hidden = false;
     });
 
-    form.addEventListener("submit", async function (event) {
-      event.preventDefault();
-      if (!validOrder || !form.reportValidity()) return;
-      updateDelivery();
-      if (deliveryFee === null || !form.querySelector('input[name="paymentMethod"]:checked')) return;
+    function readLocalOrders() {
+      try {
+        const saved = localStorage.getItem(ORDER_STORAGE_KEY);
+        const orders = saved ? JSON.parse(saved) : [];
+        return Array.isArray(orders) ? orders : [];
+      } catch (error) {
+        throw new Error("Could not read local order backup: " + error.message);
+      }
+    }
 
+    function makeOrderId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+      return "pw-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function setConfirmationError(message) {
+      const confirmation = document.getElementById("confirmation");
+      confirmation.textContent = message;
+      confirmation.hidden = false;
+    }
+
+    async function placeOrder(testBypass) {
+      if (!validOrder) return;
+      updateDelivery();
+      if (deliveryFee === null) return;
+      if (!testBypass && !form.querySelector('input[name="paymentMethod"]:checked')) return;
+
+      const confirmation = document.getElementById("confirmation");
       const name = document.getElementById("customer-name").value.trim();
       const phone = document.getElementById("customer-phone").value.trim();
-      const pin = document.getElementById("customer-pin").value;
-      const address = document.getElementById("customer-address").value.trim();
+      const pin = customerPin.value;
+      const address = customerAddress.value.trim();
       const notes = document.getElementById("customer-notes").value.trim();
+      const orderId = makeOrderId();
       const order = {
+        orderId: orderId,
         orderTime: new Date().toISOString(),
         name: name,
         customerName: name,
@@ -237,78 +421,76 @@
         notes: notes,
         pack: pack,
         unitPrice: unitPrice,
+        weightKg: packWeightKg,
         qty: quantity,
         quantity: quantity,
         subtotal: subtotal,
+        couponCode: activeCoupon ? activeCoupon.code : "",
+        discount: couponDiscount,
         delivery: deliveryFee,
         deliveryFee: deliveryFee,
-        total: subtotal + deliveryFee,
-        paymentMethod: "UPI"
+        total: Math.max(0, subtotal - couponDiscount) + deliveryFee,
+        paymentMethod: testBypass ? "Test bypass" : "UPI",
+        status: ORDER_STATUSES[0],
+        eta: ""
       };
 
       let orders;
       try {
-        const savedOrders = localStorage.getItem("pureWashTeamOrders");
-        orders = savedOrders ? JSON.parse(savedOrders) : [];
+        orders = readLocalOrders();
       } catch (error) {
-        document.getElementById("confirmation").textContent =
-          "This browser could not read saved orders. Your order was not submitted. Please check browser storage and try again.";
-        document.getElementById("confirmation").hidden = false;
-        return;
-      }
-      if (!Array.isArray(orders)) {
-        document.getElementById("confirmation").textContent =
-          "Saved order data is not in the expected format. Your order was not submitted.";
-        document.getElementById("confirmation").hidden = false;
+        setConfirmationError(error.message + " The order was not submitted.");
         return;
       }
       orders.push(order);
       try {
-        localStorage.setItem("pureWashTeamOrders", JSON.stringify(orders));
+        localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(orders));
       } catch (error) {
-        document.getElementById("confirmation").textContent =
-          "This browser could not save the order. Check available browser storage and try again.";
-        document.getElementById("confirmation").hidden = false;
+        setConfirmationError("This browser could not save the order. Check available browser storage and try again.");
         return;
       }
 
       submitButton.disabled = true;
-      const confirmation = document.getElementById("confirmation");
-      confirmation.textContent = "Thanks, " + order.name + ". Your order is confirmed and saved on this device. ";
-      const teamLink = document.createElement("a");
-      teamLink.href = "team.html";
-      teamLink.textContent = "Open the team dashboard";
-      confirmation.appendChild(teamLink);
-      confirmation.hidden = false;
-
-      if (TEAM_WEBHOOK_URL && TEAM_WEBHOOK_URL !== "PASTE_YOUR_WEB_APP_URL_HERE") {
-        try {
-          await fetch(TEAM_WEBHOOK_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=UTF-8" },
-            body: JSON.stringify({
-              name: order.name,
-              phone: order.phone,
-              pin: order.pin,
-              address: order.address,
-              notes: order.notes,
-              pack: order.pack,
-              qty: order.qty,
-              subtotal: order.subtotal,
-              delivery: order.delivery,
-              total: order.total
-            })
-          });
-          confirmation.append(" A request was sent to the team endpoint.");
-        } catch (error) {
-          confirmation.append(" The order is saved locally, but the team endpoint could not be reached.");
-          console.error("Pure Wash team webhook failed:", error);
-        }
-      } else {
-        confirmation.append(" The team webhook is not configured yet.");
+      const confirmationParams = new URLSearchParams({ orderId: orderId });
+      try {
+        await fetch(TEAM_WEBHOOK_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify(order),
+          keepalive: true
+        });
+      } catch (error) {
+        console.error("Pure Wash webhook request failed; local order backup is retained.", error);
+        confirmationParams.set("sync", "failed");
       }
-      confirmation.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (testBypass) confirmationParams.set("test", "1");
+      if (activeCoupon) confirmationParams.set("coupon", activeCoupon.code);
+      window.location.href = "confirmation.html?" + confirmationParams.toString();
+    }
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!validOrder || !form.reportValidity()) return;
+      await placeOrder(false);
+    });
+
+    document.getElementById("iq-bypass").addEventListener("click", async function () {
+      if (!validOrder) return;
+      const password = window.prompt("Enter the test bypass password:");
+      if (password === null) return;
+      if (password !== "admin@123") {
+        window.alert("Incorrect test password.");
+        return;
+      }
+
+      const contactFields = Array.from(form.elements).filter(function (field) {
+        return field.name !== "paymentMethod" && field.type !== "submit" && field.type !== "button";
+      });
+      for (const field of contactFields) {
+        if (!field.reportValidity()) return;
+      }
+      await placeOrder(true);
     });
   </script>
 </body>

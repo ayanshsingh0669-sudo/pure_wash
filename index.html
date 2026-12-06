@@ -21,6 +21,7 @@
     </a>
     <nav class="main-nav" aria-label="Main navigation">
       <a href="#shop">Shop</a>
+      <a href="#my-orders">My orders</a>
       <a href="#about">Our approach</a>
     </nav>
     <a class="header-checkout" href="checkout.html">Your order <span aria-hidden="true">→</span></a>
@@ -211,8 +212,19 @@
           </div>
         </article>
       </div>
-      </div>
       <p class="price-note">Prices in Indian rupees. Delivery is calculated at checkout.</p>
+    </section>
+
+    <section class="customer-orders" id="my-orders" aria-labelledby="customer-orders-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-rule"></span> Your order summary</p>
+          <h2 id="customer-orders-title">Track your order.</h2>
+        </div>
+        <button id="refresh-customer-orders" class="button button-refresh" type="button">Refresh orders <span aria-hidden="true">↻</span></button>
+      </div>
+      <p id="customer-orders-status" class="orders-status" role="status" aria-live="polite"></p>
+      <div id="customer-orders-list" class="customer-order-list"></div>
     </section>
 
     <section class="about-strip" id="about">
@@ -232,6 +244,16 @@
   </footer>
 
   <script>
+    const TEAM_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzC3H9Nqm0U10iyLNlPoiwnQH8aIIL_3zTkah_tq0vbrpFvFVVvmo902kxe58OgvtxvfA/exec";
+    const ORDER_STORAGE_KEY = "pureWashTeamOrders";
+    const ORDER_STATUSES = [
+      "Order Confirmed",
+      "Order Being Packaged",
+      "Out for Delivery",
+      "Order Arrived",
+      "Completed / Delivered"
+    ];
+
     document.getElementById("year").textContent = new Date().getFullYear();
 
     document.querySelectorAll(".pack-order").forEach(function (form) {
@@ -248,6 +270,150 @@
         window.location.href = "checkout.html?" + params.toString();
       });
     });
+
+    const customerOrdersList = document.getElementById("customer-orders-list");
+    const customerOrdersStatus = document.getElementById("customer-orders-status");
+    const refreshCustomerOrders = document.getElementById("refresh-customer-orders");
+
+    function readLocalOrders() {
+      try {
+        const saved = localStorage.getItem(ORDER_STORAGE_KEY);
+        const orders = saved ? JSON.parse(saved) : [];
+        return Array.isArray(orders) ? orders : [];
+      } catch (error) {
+        customerOrdersStatus.textContent = "Could not read orders saved in this browser.";
+        return [];
+      }
+    }
+
+    function orderValue(order, keys) {
+      for (const key of keys) {
+        if (order[key] !== undefined && order[key] !== null && order[key] !== "") return order[key];
+      }
+      const normalized = Object.keys(order).reduce(function (result, key) {
+        result[key.toLowerCase().replace(/[^a-z0-9]/g, "")] = key;
+        return result;
+      }, {});
+      for (const key of keys) {
+        const match = normalized[key.toLowerCase().replace(/[^a-z0-9]/g, "")];
+        if (match && order[match] !== undefined && order[match] !== null && order[match] !== "") return order[match];
+      }
+      return "";
+    }
+
+    function parseRemoteOrders(payload) {
+      const rows = Array.isArray(payload) ? payload
+        : payload && Array.isArray(payload.orders) ? payload.orders
+        : payload && Array.isArray(payload.data) ? payload.data
+        : payload && Array.isArray(payload.values) ? payload.values
+        : null;
+      if (!rows) throw new Error("The shared endpoint did not return an orders list.");
+      if (rows.length && Array.isArray(rows[0])) {
+        const headers = rows[0].map(String);
+        return rows.slice(1).map(function (row) {
+          return headers.reduce(function (order, header, index) {
+            order[header] = row[index];
+            return order;
+          }, {});
+        });
+      }
+      return rows;
+    }
+
+    function orderIdentity(order) {
+      const explicitId = orderValue(order, ["orderId", "id"]);
+      if (explicitId) return String(explicitId);
+      return [
+        orderValue(order, ["orderTime", "timestamp", "time"]),
+        orderValue(order, ["phone"]),
+        orderValue(order, ["pack"])
+      ].join("|");
+    }
+
+    function renderCustomerOrders(orders) {
+      customerOrdersList.replaceChildren();
+      if (!orders.length) {
+        const empty = document.createElement("p");
+        empty.className = "customer-orders-empty";
+        empty.textContent = "Your placed orders and tracking updates will appear here.";
+        customerOrdersList.appendChild(empty);
+        return;
+      }
+
+      orders.slice().reverse().forEach(function (order) {
+        const card = document.createElement("article");
+        card.className = "customer-order-card";
+        const top = document.createElement("div");
+        top.className = "customer-order-top";
+        const pack = document.createElement("h3");
+        pack.textContent = orderValue(order, ["pack"]) || "Liquid Detergent";
+        const status = document.createElement("span");
+        status.className = "customer-order-status";
+        const orderStatus = orderValue(order, ["status", "orderStatus"]) || ORDER_STATUSES[0];
+        status.textContent = orderStatus;
+        top.append(pack, status);
+
+        const detail = document.createElement("p");
+        detail.className = "customer-order-detail";
+        const quantity = orderValue(order, ["qty", "quantity"]);
+        const total = orderValue(order, ["total"]);
+        detail.textContent = "Qty " + (quantity || "—") + " · Total ₹" +
+          (Number.isFinite(Number(total)) ? Number(total).toLocaleString("en-IN") : "—");
+
+        const eta = document.createElement("p");
+        eta.className = "customer-order-eta";
+        const etaValue = orderValue(order, ["eta", "estimatedArrival", "estimated arrival time"]);
+        const etaDate = etaValue ? new Date(etaValue) : null;
+        eta.textContent = etaDate && !Number.isNaN(etaDate.getTime())
+          ? "Estimated arrival: " + etaDate.toLocaleString()
+          : "Estimated arrival: to be confirmed";
+        card.append(top, detail, eta);
+        customerOrdersList.appendChild(card);
+      });
+    }
+
+    async function loadCustomerOrders() {
+      const localOrders = readLocalOrders();
+      renderCustomerOrders(localOrders);
+      customerOrdersStatus.textContent = localOrders.length
+        ? "Showing orders saved on this device. Checking for team updates…"
+        : "Checking for orders and team updates…";
+      refreshCustomerOrders.disabled = true;
+      try {
+        const response = await fetch(TEAM_WEBHOOK_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("Shared order service returned HTTP " + response.status + ".");
+        const remoteOrders = parseRemoteOrders(await response.json());
+        const merged = localOrders.slice();
+        remoteOrders.forEach(function (remoteOrder) {
+          if (!remoteOrder || typeof remoteOrder !== "object") return;
+          const identity = orderIdentity(remoteOrder);
+          const localIndex = merged.findIndex(function (localOrder) {
+            return identity && orderIdentity(localOrder) === identity;
+          });
+          if (localIndex >= 0) merged[localIndex] = Object.assign({}, merged[localIndex], remoteOrder);
+          else merged.push(remoteOrder);
+        });
+        try {
+          localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(merged));
+        } catch (error) {
+          customerOrdersStatus.textContent = "Showing shared orders; browser storage could not be updated.";
+          renderCustomerOrders(merged);
+          return;
+        }
+        renderCustomerOrders(merged);
+        customerOrdersStatus.textContent = "Showing " + merged.length + " order" + (merged.length === 1 ? "" : "s") + " with the latest available team updates.";
+      } catch (error) {
+        customerOrdersStatus.textContent = localOrders.length
+          ? "Showing device orders. Shared tracking is unavailable right now."
+          : "Could not reach shared orders. Orders from this device will appear here after checkout.";
+      } finally {
+        refreshCustomerOrders.disabled = false;
+      }
+    }
+
+    refreshCustomerOrders.addEventListener("click", loadCustomerOrders);
+    window.addEventListener("focus", loadCustomerOrders);
+    loadCustomerOrders();
   </script>
 </body>
 </html>
