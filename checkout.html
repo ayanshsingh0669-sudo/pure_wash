@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f6">
-  <meta name="description" content="Review your Pure Wash detergent order and enter your delivery details.">
-  <title>Your order — Pure Wash</title>
+  <meta name="description" content="Review your Swaach Safaai detergent order and enter your delivery details.">
+  <title>Your order — Swaach Safaai</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="checkout-page">
@@ -14,9 +14,9 @@
     <a href="index.html#shop">Continue shopping <span aria-hidden="true">↗</span></a>
   </div>
   <header class="site-header">
-    <a class="wordmark" href="index.html" aria-label="Pure Wash home">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      Pure Wash<span class="wordmark-period">.</span>
+    <a class="wordmark" href="index.html" aria-label="Swaach Safaai home">
+      <img class="brand-logo" src="swaach-safaai-logo.png" alt="">
+      Swaach Safaai<span class="wordmark-period">.</span>
     </a>
     <a class="header-checkout" href="index.html#shop"><span aria-hidden="true">←</span> Back to shop</a>
   </header>
@@ -26,6 +26,7 @@
       <p class="eyebrow"><span class="eyebrow-rule"></span> Almost there</p>
       <h1>Your order<span class="wordmark-period">.</span></h1>
       <p>Check your pack and delivery estimate, then add your contact details.</p>
+      <p id="account-required-note" class="account-required-note" hidden>Sign in before placing this order. <a href="index.html?login=1">Log in or create an account</a>.</p>
     </div>
 
     <div class="checkout-layout">
@@ -83,7 +84,7 @@
               <span class="upi-option-copy"><strong>UPI</strong><span>Available now</span></span>
             </label>
             <div id="upi-payment-details" class="upi-payment-details" hidden>
-              <p class="upi-note">Test payment only · UPI ID: <strong>purewash-test@upi</strong>. Do not send real money using this demo QR.</p>
+              <p class="upi-note">Test payment only · UPI ID: <strong>swaachsafaai-test@upi</strong>. Do not send real money using this demo QR.</p>
               <div class="test-qr-card">
                 <svg id="test-qr" class="test-qr" viewBox="0 0 29 29" role="img" aria-label="Fake test-only UPI QR code"></svg>
                 <span>TEST QR · NOT FOR PAYMENT</span>
@@ -104,8 +105,8 @@
 
   <footer class="site-footer">
     <a class="wordmark footer-wordmark" href="index.html">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      Pure Wash<span class="wordmark-period">.</span>
+      <img class="brand-logo" src="swaach-safaai-logo.png" alt="">
+      Swaach Safaai<span class="wordmark-period">.</span>
     </a>
     <p>Everyday clean, fairly priced.</p>
     <a href="team.html">Team dashboard <span aria-hidden="true">↗</span></a>
@@ -127,7 +128,7 @@
       "1 Litre": 110,
       "2 Litre": 210,
       "850 ml + 850 ml — Mega Value Offer": 165,
-      "2 Litre + Free Soap": 210
+      "2 Litre + 2 liter + 1 Free Pen": 210
     };
     const PACK_WEIGHTS_KG = {
       "500 ml": 0.5,
@@ -135,7 +136,7 @@
       "1 Litre": 1,
       "2 Litre": 2,
       "850 ml + 850 ml — Mega Value Offer": 1.7,
-      "2 Litre + Free Soap": 2.2
+      "2 Litre + 2 liter + 1 Free Pen": 4
     };
     const COUPONS = {
       FIRST10: { type: "percent", value: 10 },
@@ -143,10 +144,39 @@
     };
     const form = document.getElementById("checkout-form");
     const query = new URLSearchParams(window.location.search);
-    const pack = query.get("pack");
-    const quantity = Number(query.get("quantity"));
-    const unitPrice = Number(query.get("unitPrice"));
-    const packWeightKg = Number(query.get("weightKg"));
+    let customerSession = null;
+    try { customerSession = JSON.parse(sessionStorage.getItem("pureWashCustomerSession") || "null"); }
+    catch (error) { console.error("Could not read customer session.", error); }
+    const requestedCart = query.get("cart") === "1";
+    let lineItems = [];
+    if (requestedCart) {
+      try {
+        const cart = JSON.parse(localStorage.getItem("pureWashCart") || "[]");
+        if (Array.isArray(cart)) {
+          lineItems = cart.filter(function (item) {
+            return item && Object.prototype.hasOwnProperty.call(PACK_PRICES, item.pack) &&
+              item.unitPrice === PACK_PRICES[item.pack] && item.weightKg === PACK_WEIGHTS_KG[item.pack] &&
+              Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 99;
+          });
+        }
+      } catch (error) {
+        console.error("Could not read cart for checkout.", error);
+      }
+    } else {
+      const pack = query.get("pack");
+      const quantity = Number(query.get("quantity"));
+      const unitPrice = Number(query.get("unitPrice"));
+      const weightKg = Number(query.get("weightKg"));
+      if (typeof pack === "string" && Object.prototype.hasOwnProperty.call(PACK_PRICES, pack) &&
+          unitPrice === PACK_PRICES[pack] && weightKg === PACK_WEIGHTS_KG[pack] &&
+          Number.isInteger(quantity) && quantity >= 1 && quantity <= 99) {
+        lineItems = [{ pack: pack, unitPrice: unitPrice, weightKg: weightKg, quantity: quantity }];
+      }
+    }
+    const pack = lineItems.map(function (item) { return item.pack; }).join(", ");
+    const quantity = lineItems.reduce(function (total, item) { return total + item.quantity; }, 0);
+    const unitPrice = lineItems.length === 1 ? lineItems[0].unitPrice : 0;
+    const packWeightKg = lineItems.reduce(function (total, item) { return total + item.weightKg * item.quantity; }, 0);
     const orderContent = document.getElementById("order-content");
     const submitButton = form.querySelector('button[type="submit"]');
     const paymentOptions = form.querySelectorAll('input[name="paymentMethod"]');
@@ -209,12 +239,12 @@
         deliveryFee = null;
       } else {
         const zone = getDeliveryZone(pin);
-        const billableExtraWeight = Math.max(0, (packWeightKg * quantity) - 1);
+        const billableExtraWeight = Math.max(0, packWeightKg - 1);
         deliveryFee = zone.base + (billableExtraWeight * zone.perExtraKg);
       }
 
       document.getElementById("shipping-weight").textContent =
-        "Approx. " + (packWeightKg * quantity).toLocaleString("en-IN") +
+        "Approx. " + packWeightKg.toLocaleString("en-IN") +
         " kg total, including packaging. Delivery is prorated per kg above 1 kg.";
       if (activeCoupon && activeCoupon.dwarkaOnly && !dwarka) {
         activeCoupon = null;
@@ -228,38 +258,39 @@
 
     function updateSubmitState() {
       const upiSelected = form.querySelector('input[name="paymentMethod"]:checked');
-      submitButton.disabled = !validOrder || deliveryFee === null || !upiSelected;
+      submitButton.disabled = !validOrder || !customerSession || deliveryFee === null || !upiSelected;
     }
 
-    const validOrder = typeof pack === "string" &&
-      Object.prototype.hasOwnProperty.call(PACK_PRICES, pack) &&
-      unitPrice === PACK_PRICES[pack] &&
-      packWeightKg === PACK_WEIGHTS_KG[pack] &&
-      Number.isInteger(quantity) && quantity >= 1 && quantity <= 99;
-    const subtotal = validOrder ? PACK_PRICES[pack] * quantity : 0;
+    const validOrder = lineItems.length > 0;
+    const subtotal = lineItems.reduce(function (total, item) { return total + item.unitPrice * item.quantity; }, 0);
 
     if (validOrder) {
-      const line = document.createElement("div");
-      line.className = "order-line";
-      const productDetails = document.createElement("div");
-      productDetails.className = "order-product";
-      const productName = document.createElement("strong");
-      productName.textContent = "Liquid Detergent";
-      const productOption = document.createElement("span");
-      productOption.textContent = pack + " · Qty " + quantity + " · " + formatRupees(unitPrice) + " each";
-      productDetails.append(productName, productOption);
-      const lineTotal = document.createElement("strong");
-      lineTotal.className = "order-total";
-      lineTotal.textContent = formatRupees(subtotal);
-      line.append(productDetails, lineTotal);
-      orderContent.appendChild(line);
+      lineItems.forEach(function (item) {
+        const line = document.createElement("div");
+        line.className = "order-line";
+        const productDetails = document.createElement("div");
+        productDetails.className = "order-product";
+        const productName = document.createElement("strong");
+        productName.textContent = "Liquid Detergent";
+        const productOption = document.createElement("span");
+        productOption.textContent = item.pack + " · Qty " + item.quantity + " · " + formatRupees(item.unitPrice) + " each";
+        const originalPrice = document.createElement("del");
+        originalPrice.textContent = formatRupees(item.unitPrice + 20);
+        productDetails.append(productName, productOption, originalPrice);
+        const lineTotal = document.createElement("strong");
+        lineTotal.className = "order-total";
+        lineTotal.textContent = formatRupees(item.unitPrice * item.quantity);
+        line.append(productDetails, lineTotal);
+        orderContent.appendChild(line);
+      });
       document.getElementById("subtotal").textContent = formatRupees(subtotal);
       customerPin.addEventListener("input", updateDelivery);
       customerAddress.addEventListener("input", updateDelivery);
       document.getElementById("shipping-weight").textContent =
-        "Approx. " + (packWeightKg * quantity).toLocaleString("en-IN") + " kg total, including packaging.";
+        "Approx. " + packWeightKg.toLocaleString("en-IN") + " kg total, including packaging.";
       updateDelivery();
       generateTestQr();
+      if (!customerSession) document.getElementById("account-required-note").hidden = false;
     } else {
       const empty = document.createElement("div");
       empty.className = "empty-order";
@@ -398,7 +429,7 @@
     }
 
     async function placeOrder(testBypass) {
-      if (!validOrder) return;
+      if (!validOrder || !customerSession || !customerSession.email) return;
       updateDelivery();
       if (deliveryFee === null) return;
       if (!testBypass && !form.querySelector('input[name="paymentMethod"]:checked')) return;
@@ -424,6 +455,10 @@
         weightKg: packWeightKg,
         qty: quantity,
         quantity: quantity,
+        lineItems: lineItems,
+        customerEmail: customerSession ? customerSession.email : "",
+        customerId: customerSession ? customerSession.email : "",
+        customerName: name,
         subtotal: subtotal,
         couponCode: activeCoupon ? activeCoupon.code : "",
         discount: couponDiscount,
@@ -449,6 +484,7 @@
         setConfirmationError("This browser could not save the order. Check available browser storage and try again.");
         return;
       }
+      if (requestedCart) localStorage.removeItem("pureWashCart");
 
       submitButton.disabled = true;
       const confirmationParams = new URLSearchParams({ orderId: orderId });
@@ -461,7 +497,7 @@
           keepalive: true
         });
       } catch (error) {
-        console.error("Pure Wash webhook request failed; local order backup is retained.", error);
+        console.error("Swaach Safaai webhook request failed; local order backup is retained.", error);
         confirmationParams.set("sync", "failed");
       }
       if (testBypass) confirmationParams.set("test", "1");

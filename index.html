@@ -4,82 +4,72 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f6">
-  <meta name="description" content="Pure Wash liquid detergent for clean clothes at a sensible price.">
-  <title>Pure Wash — clean clothes, sensible prices</title>
+  <meta name="description" content="Swaach Safaai liquid detergent for clean clothes at a sensible price.">
+  <title>Swaach Safaai — clean clothes, sensible prices</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="topline">
-    <p>Everyday essentials, without the extra cost.</p>
-    <a href="#shop">Browse the range <span aria-hidden="true">↘</span></a>
+    <p data-i18n="topline">Everyday essentials, without the extra cost.</p>
+    <a href="#shop" data-i18n="browse">Browse the range <span aria-hidden="true">↘</span></a>
   </div>
 
   <header class="site-header">
-    <a class="wordmark" href="index.html" aria-label="Pure Wash home">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      Pure Wash<span class="wordmark-period">.</span>
+    <a class="wordmark" href="index.html" aria-label="Swaach Safaai home">
+      <img class="brand-logo" src="swaach-safaai-logo.png" alt="">
+      Swaach Safaai<span class="wordmark-period">.</span>
     </a>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="#shop">Shop</a>
-      <a href="#my-orders">My orders</a>
-      <a href="#about">Our approach</a>
+      <a href="#shop" data-i18n="shopNav">Shop</a>
+      <a href="#my-orders" data-i18n="ordersNav">My orders</a>
+      <a href="#reviews" data-i18n="reviewsNav">Reviews</a>
+      <a href="#about" data-i18n="aboutNav">Our approach</a>
     </nav>
-    <a class="header-checkout" href="checkout.html">Your order <span aria-hidden="true">→</span></a>
+    <div class="header-tools">
+      <label class="language-switch" for="language-select"><span class="sr-only">Language</span>
+        <select id="language-select" aria-label="Choose language"><option value="en">English</option><option value="hi">हिन्दी</option></select>
+      </label>
+      <button id="account-open" class="header-account" type="button">Log in</button>
+      <button id="cart-open" class="header-checkout cart-open" type="button">Cart <span id="cart-count">0</span></button>
+    </div>
   </header>
 
   <main>
+    <div class="trust-strip" aria-label="Service highlights">
+      <span data-i18n="trustDwarka">Free delivery in Dwarka</span>
+      <span data-i18n="trustDispatch">Fast dispatch</span>
+      <span data-i18n="trustQuality">Verified quality</span>
+    </div>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-rule"></span> A little goes a long way</p>
-        <h1 id="hero-title">Good, clean<br>clothes.<br><span>Sensible price.</span></h1>
-        <p class="hero-description">A dependable liquid detergent for the laundry you do every week. Choose a pack that fits your home and budget.</p>
-        <a class="button button-primary" href="#shop">Start Shopping <span aria-hidden="true">↘</span></a>
+        <p class="eyebrow"><span class="eyebrow-rule"></span><span data-i18n="heroEyebrow">A little goes a long way</span></p>
+        <h1 id="hero-title" data-i18n-html="heroTitle">Good, clean<br>clothes.<br><span>Sensible price.</span></h1>
+        <p class="hero-description" data-i18n="heroDescription">A dependable liquid detergent for the laundry you do every week. Choose a pack that fits your home and budget.</p>
+        <a class="button button-primary" href="#shop" data-i18n="startShopping">Start Shopping <span aria-hidden="true">↘</span></a>
         <div class="hero-note">
           <span class="note-check" aria-hidden="true">✓</span>
           <span>Everyday laundry. Straightforward prices.</span>
         </div>
       </div>
-      <div class="hero-art" aria-label="Illustration of Pure Wash liquid detergent bottles" role="img">
-        <div class="art-sun"></div>
-        <span class="art-caption">THE DAILY<br>WASH</span>
-        <svg class="product-illustration" viewBox="0 0 520 420" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <ellipse cx="273" cy="370" rx="204" ry="22" fill="#E8E5DD"/>
-          <path d="M92 247h326l-22 115H115L92 247Z" fill="#F1EFE9" stroke="#1F2937" stroke-width="2"/>
-          <path d="M113 270h284M119 293h280M124 316h271M129 339h261" stroke="#D8D5CD" stroke-width="2"/>
-          <path d="M145 248c2-56 22-83 59-83 38 0 59 29 60 83H145Z" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
-          <path d="M177 165v-17c0-7 6-13 13-13h29c7 0 13 6 13 13v17" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
-          <path d="M172 203h67v29h-67z" fill="#1D4ED8"/>
-          <path d="M177 214h57" stroke="white" stroke-width="2"/>
-          <path d="M256 248V122c0-8 7-15 15-15h67c8 0 15 7 15 15v126h-97Z" fill="#F6F4EF" stroke="#1F2937" stroke-width="2"/>
-          <path d="M280 107V87c0-7 5-12 12-12h25c7 0 12 5 12 12v20" fill="#F6F4EF" stroke="#1F2937" stroke-width="2"/>
-          <path d="M266 154h77v51h-77z" fill="#D9E5FA"/>
-          <path d="M280 171h49M280 182h36" stroke="#1D4ED8" stroke-width="2"/>
-          <path d="M355 248c-1-42 12-63 39-63 28 0 40 22 39 63h-78Z" fill="#E6E9E0" stroke="#1F2937" stroke-width="2"/>
-          <path d="M375 185v-13c0-6 5-11 11-11h16c6 0 11 5 11 11v13" fill="#E6E9E0" stroke="#1F2937" stroke-width="2"/>
-          <path d="M366 208h57v22h-57z" fill="#1D4ED8"/>
-          <circle cx="187" cy="108" r="5" fill="#1D4ED8"/>
-          <circle cx="371" cy="121" r="4" fill="#1D4ED8"/>
-          <path d="M88 166c9-10 23-10 32 0m-16-16v32" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round"/>
-          <path d="M423 120c8-9 20-9 28 0m-14-14v28" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <div class="art-stamp"><span>MADE FOR</span><strong>EVERYDAY</strong><span>HOUSEHOLDS</span></div>
+      <div class="hero-art" aria-label="Illustration of Swaach Safaai liquid detergent bottles" role="img">
+        <img class="hero-logo" src="swaach-safaai-logo.png" alt="Swaach Safaai — cleaner and better, the perfect duo">
       </div>
-      <div class="hero-index"><span>01</span> / THE PURE WASH RANGE</div>
+      <div class="hero-index"><span>01</span> / THE SWAACH SAFAAI RANGE</div>
     </section>
 
     <section class="shop-section" id="shop" aria-labelledby="shop-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow"><span class="eyebrow-rule"></span> Shop the essentials</p>
-          <h2 id="shop-title">Liquid detergent.</h2>
+          <p class="eyebrow"><span class="eyebrow-rule"></span><span data-i18n="shopEyebrow">Shop the essentials</span></p>
+          <h2 id="shop-title" data-i18n="shopTitle">Liquid detergent.</h2>
         </div>
-        <p class="section-aside">Choose your pack.<br>Every price, upfront.</p>
+        <p class="section-aside" data-i18n-html="shopAside">Choose your pack.<br>Every price, upfront.</p>
       </div>
 
       <div class="pack-grid">
         <article class="pack-card">
           <div class="pack-art" aria-hidden="true">
-            <span class="pack-art-label">PURE WASH · DAILY LAUNDRY</span>
+            <span class="pack-art-label">SWAACH SAFAAI · DAILY LAUNDRY</span>
             <svg viewBox="0 0 100 110" fill="none">
               <path d="M31 31h38l5 68H26l5-68Z" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
               <path d="M39 31V21c0-5 4-9 9-9h5c5 0 9 4 9 9v10" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
@@ -88,12 +78,12 @@
             </svg>
           </div>
           <div class="pack-card-content">
-            <p class="pack-category">LIQUID DETERGENT</p>
+            <p class="pack-category" data-i18n="liquidCategory">LIQUID DETERGENT</p>
             <h3 class="pack-name">500 ml</h3>
-            <p class="pack-description">A handy bottle for everyday loads.</p>
-            <p class="pack-price">₹57</p>
+            <p class="pack-description" data-i18n="desc500">A handy bottle for everyday loads.</p>
+            <p class="pack-price"><del>₹77</del> <strong>₹57</strong></p>
             <form class="pack-order" data-pack="500 ml" data-unit-price="57" data-weight-kg="0.5">
-              <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 500 ml bottles" required></label>
+              <label><span data-i18n="quantityLabel">Qty</span> <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 500 ml bottles" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
           </div>
@@ -101,7 +91,7 @@
 
         <article class="pack-card">
           <div class="pack-art" aria-hidden="true">
-            <span class="pack-art-label">PURE WASH · DAILY LAUNDRY</span>
+            <span class="pack-art-label">SWAACH SAFAAI · DAILY LAUNDRY</span>
             <svg viewBox="0 0 100 110" fill="none">
               <path d="M31 31h38l5 68H26l5-68Z" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
               <path d="M39 31V21c0-5 4-9 9-9h5c5 0 9 4 9 9v10" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
@@ -110,12 +100,12 @@
             </svg>
           </div>
           <div class="pack-card-content">
-            <p class="pack-category">LIQUID DETERGENT</p>
+            <p class="pack-category" data-i18n="liquidCategory">LIQUID DETERGENT</p>
             <h3 class="pack-name">850 ml</h3>
-            <p class="pack-description">A little extra for the weekly wash.</p>
-            <p class="pack-price">₹93</p>
+            <p class="pack-description" data-i18n="desc850">A little extra for the weekly wash.</p>
+            <p class="pack-price"><del>₹113</del> <strong>₹93</strong></p>
             <form class="pack-order" data-pack="850 ml" data-unit-price="93" data-weight-kg="0.85">
-              <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 850 ml bottles" required></label>
+              <label><span data-i18n="quantityLabel">Qty</span> <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 850 ml bottles" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
           </div>
@@ -123,7 +113,7 @@
 
         <article class="pack-card">
           <div class="pack-art" aria-hidden="true">
-            <span class="pack-art-label">PURE WASH · DAILY LAUNDRY</span>
+            <span class="pack-art-label">SWAACH SAFAAI · DAILY LAUNDRY</span>
             <svg viewBox="0 0 100 110" fill="none">
               <path d="M31 31h38l5 68H26l5-68Z" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
               <path d="M39 31V21c0-5 4-9 9-9h5c5 0 9 4 9 9v10" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
@@ -132,12 +122,12 @@
             </svg>
           </div>
           <div class="pack-card-content">
-            <p class="pack-category">LIQUID DETERGENT</p>
+            <p class="pack-category" data-i18n="liquidCategory">LIQUID DETERGENT</p>
             <h3 class="pack-name">1 Litre</h3>
-            <p class="pack-description">A good size to keep on hand.</p>
-            <p class="pack-price">₹110</p>
+            <p class="pack-description" data-i18n="desc1l">A good size to keep on hand.</p>
+            <p class="pack-price"><del>₹130</del> <strong>₹110</strong></p>
             <form class="pack-order" data-pack="1 Litre" data-unit-price="110" data-weight-kg="1">
-              <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 1 Litre bottles" required></label>
+              <label><span data-i18n="quantityLabel">Qty</span> <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 1 Litre bottles" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
           </div>
@@ -145,7 +135,7 @@
 
         <article class="pack-card">
           <div class="pack-art" aria-hidden="true">
-            <span class="pack-art-label">PURE WASH · DAILY LAUNDRY</span>
+            <span class="pack-art-label">SWAACH SAFAAI · DAILY LAUNDRY</span>
             <svg viewBox="0 0 100 110" fill="none">
               <path d="M31 31h38l5 68H26l5-68Z" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
               <path d="M39 31V21c0-5 4-9 9-9h5c5 0 9 4 9 9v10" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
@@ -154,12 +144,12 @@
             </svg>
           </div>
           <div class="pack-card-content">
-            <p class="pack-category">LIQUID DETERGENT</p>
+            <p class="pack-category" data-i18n="liquidCategory">LIQUID DETERGENT</p>
             <h3 class="pack-name">2 Litre</h3>
-            <p class="pack-description">A larger bottle for a busy household.</p>
-            <p class="pack-price">₹210</p>
+            <p class="pack-description" data-i18n="desc2l">A larger bottle for a busy household.</p>
+            <p class="pack-price"><del>₹230</del> <strong>₹210</strong></p>
             <form class="pack-order" data-pack="2 Litre" data-unit-price="210" data-weight-kg="2">
-              <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 2 Litre bottles" required></label>
+              <label><span data-i18n="quantityLabel">Qty</span> <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 2 Litre bottles" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
           </div>
@@ -167,7 +157,7 @@
 
         <article class="pack-card pack-card-offer">
           <div class="pack-art" aria-hidden="true">
-            <span class="pack-art-label">PURE WASH · DAILY LAUNDRY</span>
+            <span class="pack-art-label">SWAACH SAFAAI · DAILY LAUNDRY</span>
             <svg viewBox="0 0 100 110" fill="none">
               <path d="M16 40h29l4 55H12l4-55Z" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
               <path d="M23 40v-8c0-4 3-7 7-7h4c4 0 7 3 7 7v8" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
@@ -178,12 +168,12 @@
             </svg>
           </div>
           <div class="pack-card-content">
-            <p class="pack-category">MEGA VALUE OFFER</p>
+            <p class="pack-category" data-i18n="megaCategory">MEGA VALUE OFFER</p>
             <h3 class="pack-name">850 ml + 850 ml — Mega Value Offer</h3>
-            <p class="pack-description">Two bottles, one value price.</p>
-            <p class="pack-price">₹165</p>
+            <p class="pack-description" data-i18n="descMega">Two bottles, one value price.</p>
+            <p class="pack-price"><del>₹185</del> <strong>₹165</strong></p>
             <form class="pack-order" data-pack="850 ml + 850 ml — Mega Value Offer" data-unit-price="165" data-weight-kg="1.7">
-              <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 850 ml two-bottle offers" required></label>
+              <label><span data-i18n="quantityLabel">Qty</span> <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 850 ml two-bottle offers" required></label>
               <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
             </form>
           </div>
@@ -191,147 +181,493 @@
 
         <article class="pack-card pack-card-offer">
           <div class="pack-art" aria-hidden="true">
-            <span class="pack-art-label">PURE WASH · DAILY LAUNDRY</span>
+            <span class="pack-art-label">SWAACH SAFAAI · DAILY LAUNDRY</span>
             <svg viewBox="0 0 100 110" fill="none">
               <path d="M31 31h38l5 68H26l5-68Z" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
               <path d="M39 31V21c0-5 4-9 9-9h5c5 0 9 4 9 9v10" fill="#D9E5FA" stroke="#1F2937" stroke-width="2"/>
               <path d="M29 53h42v27H29z" fill="#1D4ED8"/>
               <path d="M37 64h27m-27 6h19" stroke="white" stroke-width="2"/>
             </svg>
-            <span class="free-soap-mark">+ FREE SOAP</span>
+            <span class="free-soap-mark">+ FREE PEN</span>
           </div>
           <div class="pack-card-content">
-            <p class="pack-category">FREE SOAP OFFER</p>
-            <h3 class="pack-name">2 Litre + Free Soap</h3>
-            <p class="pack-description">A 2 Litre bottle with a soap included.</p>
-            <p class="pack-price">₹210</p>
-            <form class="pack-order" data-pack="2 Litre + Free Soap" data-unit-price="210" data-weight-kg="2.2">
-              <label>Qty <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 2 Litre and free soap offers" required></label>
-              <button class="button pack-add" type="submit">Add <span aria-hidden="true">+</span></button>
+            <p class="pack-category" data-i18n="penCategory">BUNDLE OFFER</p>
+            <h3 class="pack-name">2 Litre + 2 liter + 1 Free Pen</h3>
+            <p class="pack-description" data-i18n="descPen">Two 2 Litre bottles and one free pen.</p>
+            <p class="pack-price"><del>₹230</del> <strong>₹210</strong></p>
+            <form class="pack-order" data-pack="2 Litre + 2 liter + 1 Free Pen" data-unit-price="210" data-weight-kg="4">
+              <label><span data-i18n="quantityLabel">Qty</span> <input name="quantity" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Quantity of 2 Litre two-bottle and free pen offers" required></label>
+              <button class="button pack-add" type="submit" data-i18n="addToCart">Add to cart <span aria-hidden="true">+</span></button>
             </form>
           </div>
         </article>
       </div>
-      <p class="price-note">Prices in Indian rupees. Delivery is calculated at checkout.</p>
+      <p class="price-note" data-i18n="priceNote">Prices in Indian rupees. Delivery is calculated at checkout.</p>
+    </section>
+
+    <section class="comparison-section" aria-labelledby="comparison-title">
+      <div class="section-heading">
+        <div><p class="eyebrow"><span class="eyebrow-rule"></span><span data-i18n="comparisonEyebrow">A straightforward choice</span></p><h2 id="comparison-title" data-i18n="comparisonTitle">Us and other brands.</h2></div>
+      </div>
+      <div class="comparison-table-wrap">
+        <table class="comparison-table">
+          <thead><tr><th data-i18n="comparisonWhat">What matters</th><th data-i18n="comparisonUs">Swaach Safaai</th><th data-i18n="comparisonOthers">Other brands</th></tr></thead>
+          <tbody>
+            <tr><th data-i18n="compareCleaning">Cleaning</th><td data-i18n="compareCleaningUs">Made for a strong everyday clean</td><td data-i18n="compareCleaningOthers">Performance varies by product</td></tr>
+            <tr><th data-i18n="compareValue">Value</th><td data-i18n="compareValueUs">Clear prices and value packs</td><td data-i18n="compareValueOthers">Prices vary by pack and seller</td></tr>
+            <tr><th data-i18n="compareDelivery">Dwarka delivery</th><td data-i18n="compareFree">Free</td><td data-i18n="compareDeliveryOthers">Delivery charges may apply</td></tr>
+            <tr><th data-i18n="compareFormula">Formula</th><td data-i18n="compareFormulaUs">Eco-minded, skin-conscious formula</td><td data-i18n="compareFormulaOthers">Formula varies by product</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="comparison-note" data-i18n="comparisonNote">Check product packaging for ingredients and care guidance.</p>
+    </section>
+
+    <section class="reviews-section" id="reviews" aria-labelledby="reviews-title">
+      <div class="section-heading">
+        <div><p class="eyebrow"><span class="eyebrow-rule"></span> <span data-i18n="reviewsEyebrow">From our customers</span></p><h2 id="reviews-title" data-i18n="reviewsTitle">Reviews.</h2></div>
+      </div>
+      <p class="reviews-intro" data-i18n="reviewsIntro">Reviews are checked by our team before they appear here.</p>
+      <p id="reviews-status" class="orders-status" role="status" aria-live="polite"></p>
+      <div id="approved-reviews" class="review-list"></div>
+      <form id="review-form" class="review-form">
+        <h3 data-i18n="reviewPrompt">Share your experience</h3>
+        <p id="review-account-note" class="review-account-note">Log in to submit a review for team approval.</p>
+        <label for="review-rating" data-i18n="reviewRating">Rating</label>
+        <select id="review-rating" name="rating" required><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Not great</option><option value="1">1 — Poor</option></select>
+        <label for="review-text" data-i18n="reviewTextLabel">Your review</label>
+        <textarea id="review-text" name="review" rows="3" maxlength="600" placeholder="What did you think of the product?" required></textarea>
+        <button id="review-submit" class="button button-primary" type="submit" disabled data-i18n="reviewSubmit">Submit for review</button>
+      </form>
     </section>
 
     <section class="customer-orders" id="my-orders" aria-labelledby="customer-orders-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow"><span class="eyebrow-rule"></span> Your order summary</p>
-          <h2 id="customer-orders-title">Track your order.</h2>
+          <p class="eyebrow"><span class="eyebrow-rule"></span><span data-i18n="ordersEyebrow">Your order summary</span></p>
+          <h2 id="customer-orders-title" data-i18n="ordersTitle">Track your order.</h2>
         </div>
-        <button id="refresh-customer-orders" class="button button-refresh" type="button">Refresh orders <span aria-hidden="true">↻</span></button>
+        <button id="refresh-customer-orders" class="button button-refresh" type="button" data-i18n="refreshOrders">Refresh orders ↻</button>
+      </div>
+      <div class="customer-account-bar">
+        <p id="customer-account-status">Log in to see your own order history on this device.</p>
+        <button id="customer-account-action" class="button button-clear" type="button">Log in / Sign up</button>
       </div>
       <p id="customer-orders-status" class="orders-status" role="status" aria-live="polite"></p>
       <div id="customer-orders-list" class="customer-order-list"></div>
     </section>
 
     <section class="about-strip" id="about">
-      <span class="about-index">A NOTE FROM PURE WASH</span>
-      <p>Good, clean clothes at a sensible price.<br><span>Choose your pack, and we’ll show delivery before you confirm.</span></p>
-      <a href="#shop" aria-label="Browse Pure Wash products">Back to the range <span aria-hidden="true">↑</span></a>
+      <span class="about-index" data-i18n="aboutEyebrow">A NOTE FROM SWAACH SAFAAI</span>
+      <p data-i18n-html="aboutCopy">Good, clean clothes at a sensible price.<br><span>Choose your pack, and we’ll show delivery before you confirm.</span></p>
+      <a href="#shop" aria-label="Browse Swaach Safaai products" data-i18n="backToRange">Back to the range ↑</a>
     </section>
   </main>
 
   <footer class="site-footer">
     <a class="wordmark footer-wordmark" href="index.html">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      Pure Wash<span class="wordmark-period">.</span>
+      <img class="brand-logo" src="swaach-safaai-logo.png" alt="">
+      Swaach Safaai<span class="wordmark-period">.</span>
     </a>
     <p>Everyday clean, fairly priced.</p>
-    <span>© <span id="year"></span> Pure Wash</span>
+    <span>© <span id="year"></span> Swaach Safaai</span>
   </footer>
+
+  <dialog id="customer-account-dialog" class="site-dialog" aria-labelledby="account-dialog-title">
+    <button class="dialog-close" type="button" aria-label="Close">×</button>
+    <p class="eyebrow"><span class="eyebrow-rule"></span> Customer account</p>
+    <h2 id="account-dialog-title">Log in or sign up.</h2>
+    <form id="customer-account-form" class="account-form">
+      <label id="account-name-label" for="account-name" hidden data-i18n="nameLabel">Your name</label>
+      <input id="account-name" name="name" autocomplete="name" maxlength="100" placeholder="Your name" hidden>
+      <label for="account-email" data-i18n="emailLabel">Email address</label>
+      <input id="account-email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
+      <label for="account-password" data-i18n="passwordLabel">Password</label>
+      <input id="account-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
+      <p id="account-message" class="dialog-message" role="status"></p>
+      <button id="account-submit" class="button button-primary" type="submit">Log in</button>
+      <button id="account-mode-toggle" class="text-button" type="button">New here? Create an account</button>
+    </form>
+    <p class="local-account-note" data-i18n="localAccountNote">Demo accounts and order history are stored only in this browser. Use a secure backend before collecting real customer data.</p>
+  </dialog>
+
+  <dialog id="cart-dialog" class="site-dialog cart-dialog" aria-labelledby="cart-dialog-title">
+    <button class="dialog-close" type="button" aria-label="Close">×</button>
+    <p id="cart-congratulations" class="eyebrow"><span class="eyebrow-rule"></span> Congratulations! Added to your cart.</p>
+    <h2 id="cart-dialog-title" data-i18n="cartTitle">Your cart.</h2>
+    <div id="cart-items" class="cart-items"></div>
+    <p id="cart-empty" class="cart-empty" hidden data-i18n="cartEmpty">Your cart is empty. Choose a pack to get started.</p>
+    <div class="cart-dialog-actions">
+      <button id="cart-continue" class="button button-clear" type="button" data-i18n="cartContinue">Continue shopping</button>
+      <button id="cart-checkout" class="button button-primary" type="button" data-i18n="cartCheckout">View cart &amp; checkout</button>
+    </div>
+  </dialog>
+  <button id="mobile-cart" class="mobile-cart-button" type="button" aria-label="Open shopping cart">Cart <span id="mobile-cart-count">0</span></button>
 
   <script>
     const TEAM_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzC3H9Nqm0U10iyLNlPoiwnQH8aIIL_3zTkah_tq0vbrpFvFVVvmo902kxe58OgvtxvfA/exec";
     const ORDER_STORAGE_KEY = "pureWashTeamOrders";
-    const ORDER_STATUSES = [
-      "Order Confirmed",
-      "Order Being Packaged",
-      "Out for Delivery",
-      "Order Arrived",
-      "Completed / Delivered"
-    ];
+    const CUSTOMER_STORAGE_KEY = "pureWashCustomerAccounts";
+    const CUSTOMER_SESSION_KEY = "pureWashCustomerSession";
+    const CART_STORAGE_KEY = "pureWashCart";
+    const REVIEW_STORAGE_KEY = "pureWashReviews";
+    const ORDER_STATUSES = ["Order Confirmed", "Order Being Packaged", "Out for Delivery", "Order Arrived", "Completed / Delivered"];
+    const translations = {
+      en: {
+        topline: "Everyday essentials, without the extra cost.", browse: "Browse the range ↘", shopNav: "Shop", ordersNav: "My orders",
+        reviewsNav: "Reviews", aboutNav: "Our approach", trustDwarka: "Free delivery in Dwarka", trustDispatch: "Fast dispatch",
+        trustQuality: "Verified quality", heroTitle: "Good, clean<br>clothes.<br><span>Sensible price.</span>",
+        heroDescription: "A dependable liquid detergent for the laundry you do every week. Choose a pack that fits your home and budget.",
+        startShopping: "Start Shopping ↘", addToCart: "Add to cart +", priceNote: "Prices in Indian rupees. Delivery is calculated at checkout.",
+        comparisonTitle: "Us and other brands.", shopTitle: "Liquid detergent.", shopAside: "Choose your pack.<br>Every price, upfront.",
+        desc500: "A handy bottle for everyday loads.", desc850: "A little extra for the weekly wash.", desc1l: "A good size to keep on hand.",
+        desc2l: "A larger bottle for a busy household.", descMega: "Two bottles, one value price.", descPen: "Two 2 Litre bottles and one free pen.",
+        reviewsIntro: "Reviews are checked by our team before they appear here.",
+        aboutCopy: "Good, clean clothes at a sensible price.<br><span>Choose your pack, and we’ll show delivery before you confirm.</span>",
+        compareCleaning: "Cleaning", compareCleaningUs: "Made for a strong everyday clean", compareCleaningOthers: "Performance varies by product",
+        compareValue: "Value", compareValueUs: "Clear prices and value packs", compareValueOthers: "Prices vary by pack and seller",
+        compareDelivery: "Dwarka delivery", compareFree: "Free", compareDeliveryOthers: "Delivery charges may apply",
+        compareFormula: "Formula", compareFormulaUs: "Eco-minded, skin-conscious formula", compareFormulaOthers: "Formula varies by product",
+        comparisonNote: "Check product packaging for ingredients and care guidance.", comparisonWhat: "What matters",
+        comparisonUs: "Swaach Safaai", comparisonOthers: "Other brands", reviewsEyebrow: "From our customers",
+        reviewsTitle: "Reviews.", reviewPrompt: "Share your experience", reviewRating: "Rating", reviewTextLabel: "Your review",
+        reviewSubmit: "Submit for review", ordersTitle: "Track your order.", refreshOrders: "Refresh orders ↻", backToRange: "Back to the range ↑",
+        cartAdded: "Congratulations! {item} × {qty} added to your cart.",
+        quantityLabel: "Qty", liquidCategory: "LIQUID DETERGENT", megaCategory: "MEGA VALUE OFFER", penCategory: "BUNDLE OFFER",
+        heroEyebrow: "A little goes a long way", shopEyebrow: "Shop the essentials", comparisonEyebrow: "A straightforward choice",
+        ordersEyebrow: "Your order summary", aboutEyebrow: "A NOTE FROM SWAACH SAFAAI", nameLabel: "Your name", emailLabel: "Email address",
+        passwordLabel: "Password", localAccountNote: "Demo accounts and order history are stored only in this browser. Use a secure backend before collecting real customer data.",
+        cartTitle: "Your cart.", cartEmpty: "Your cart is empty. Choose a pack to get started.", cartContinue: "Continue shopping",
+        cartCheckout: "View cart & checkout", loginTitle: "Log in.", signupTitle: "Create your account.",
+        loginButton: "Log in", signupButton: "Create account", loginToggle: "New here? Create an account",
+        signupToggle: "Already have an account? Log in", headerLogin: "Log in", headerLogout: "Log out",
+        accountPrompt: "Log in to see your own order history on this device.",
+        accountReviewPrompt: "Log in to submit a review for team approval."
+      },
+      hi: {
+        topline: "रोज़मर्रा की ज़रूरतें, सही दाम पर।", browse: "सभी उत्पाद देखें ↘", shopNav: "खरीदें", ordersNav: "मेरे ऑर्डर",
+        reviewsNav: "समीक्षाएँ", aboutNav: "हमारे बारे में", trustDwarka: "द्वारका में मुफ़्त डिलीवरी", trustDispatch: "तेज़ डिस्पैच",
+        trustQuality: "जाँची हुई गुणवत्ता", heroTitle: "साफ़, अच्छे<br>कपड़े।<br><span>उचित दाम।</span>",
+        heroDescription: "हर हफ़्ते की धुलाई के लिए भरोसेमंद लिक्विड डिटर्जेंट। अपने घर और बजट के अनुसार पैक चुनें।",
+        startShopping: "खरीदारी शुरू करें ↘", addToCart: "कार्ट में डालें +", priceNote: "कीमतें भारतीय रुपये में हैं। डिलीवरी शुल्क चेकआउट पर दिखेगा।",
+        comparisonTitle: "हम और दूसरे ब्रांड।", shopTitle: "लिक्विड डिटर्जेंट।", shopAside: "अपना पैक चुनें।<br>हर कीमत साफ़-साफ़।",
+        desc500: "रोज़मर्रा की धुलाई के लिए सुविधाजनक बोतल।", desc850: "साप्ताहिक धुलाई के लिए थोड़ा बड़ा पैक।", desc1l: "घर में रखने के लिए सही आकार।",
+        desc2l: "व्यस्त घर के लिए बड़ी बोतल।", descMega: "दो बोतलें, एक किफ़ायती कीमत।", descPen: "दो 2 लीटर बोतलें और एक मुफ़्त पेन।",
+        reviewsIntro: "समीक्षाएँ यहाँ दिखने से पहले हमारी टीम जाँचती है।",
+        aboutCopy: "साफ़ कपड़े, उचित दाम पर।<br><span>अपना पैक चुनें; पुष्टि से पहले डिलीवरी शुल्क दिखेगा।</span>",
+        compareCleaning: "सफ़ाई", compareCleaningUs: "रोज़मर्रा की गहरी सफ़ाई के लिए", compareCleaningOthers: "सफ़ाई उत्पाद के अनुसार बदलती है",
+        compareValue: "किफ़ायत", compareValueUs: "साफ़ कीमतें और वैल्यू पैक", compareValueOthers: "कीमत पैक और विक्रेता के अनुसार",
+        compareDelivery: "द्वारका डिलीवरी", compareFree: "मुफ़्त", compareDeliveryOthers: "डिलीवरी शुल्क लग सकता है",
+        compareFormula: "फ़ॉर्मूला", compareFormulaUs: "पर्यावरण और त्वचा का ध्यान रखने वाला फ़ॉर्मूला", compareFormulaOthers: "फ़ॉर्मूला उत्पाद के अनुसार",
+        comparisonNote: "सामग्री और उपयोग निर्देशों के लिए पैक पर जानकारी देखें।", comparisonWhat: "ज़रूरी बातें",
+        comparisonUs: "Swaach Safaai", comparisonOthers: "दूसरे ब्रांड", reviewsEyebrow: "ग्राहकों की राय",
+        reviewsTitle: "समीक्षाएँ।", reviewPrompt: "अपना अनुभव साझा करें", reviewRating: "रेटिंग", reviewTextLabel: "आपकी समीक्षा",
+        reviewSubmit: "समीक्षा भेजें", ordersTitle: "अपना ऑर्डर देखें।", refreshOrders: "ऑर्डर रीफ़्रेश करें ↻", backToRange: "सभी उत्पाद देखें ↑",
+        cartAdded: "बधाई! {item} × {qty} आपके कार्ट में जोड़ दिया गया है।",
+        quantityLabel: "मात्रा", liquidCategory: "लिक्विड डिटर्जेंट", megaCategory: "मेगा वैल्यू ऑफ़र", penCategory: "बंडल ऑफ़र",
+        heroEyebrow: "थोड़े से ही काफ़ी", shopEyebrow: "ज़रूरी चीज़ें खरीदें", comparisonEyebrow: "सीधी और साफ़ बात",
+        ordersEyebrow: "आपके ऑर्डर का सारांश", aboutEyebrow: "SWAACH SAFAAI की ओर से", nameLabel: "आपका नाम", emailLabel: "ईमेल पता",
+        passwordLabel: "पासवर्ड", localAccountNote: "डेमो अकाउंट और ऑर्डर इतिहास केवल इसी ब्राउज़र में सेव होते हैं। असली ग्राहक डेटा के लिए सुरक्षित बैकएंड का उपयोग करें।",
+        cartTitle: "आपका कार्ट।", cartEmpty: "आपका कार्ट खाली है। शुरू करने के लिए पैक चुनें।", cartContinue: "खरीदारी जारी रखें",
+        cartCheckout: "कार्ट देखें और चेकआउट करें", loginTitle: "लॉग इन करें।", signupTitle: "अपना अकाउंट बनाएँ।",
+        loginButton: "लॉग इन", signupButton: "अकाउंट बनाएँ", loginToggle: "नए हैं? अकाउंट बनाएँ",
+        signupToggle: "पहले से अकाउंट है? लॉग इन करें", headerLogin: "लॉग इन", headerLogout: "लॉग आउट",
+        accountPrompt: "अपने ऑर्डर देखने के लिए इस डिवाइस पर लॉग इन करें।",
+        accountReviewPrompt: "टीम की जाँच के लिए समीक्षा भेजने हेतु लॉग इन करें।"
+      }
+    };
+    const customerOrdersList = document.getElementById("customer-orders-list");
+    const customerOrdersStatus = document.getElementById("customer-orders-status");
+    const refreshCustomerOrders = document.getElementById("refresh-customer-orders");
+    const accountDialog = document.getElementById("customer-account-dialog");
+    const accountForm = document.getElementById("customer-account-form");
+    const cartDialog = document.getElementById("cart-dialog");
+    const cartItems = document.getElementById("cart-items");
+    let accountMode = "login";
+    let pendingCheckout = false;
 
     document.getElementById("year").textContent = new Date().getFullYear();
+
+    function currentCustomer() {
+      try { return JSON.parse(sessionStorage.getItem(CUSTOMER_SESSION_KEY) || "null"); }
+      catch (error) { console.error("Could not read customer session.", error); return null; }
+    }
+
+    function applyLanguage(language) {
+      const selected = translations[language] ? language : "en";
+      document.documentElement.lang = selected;
+      document.getElementById("language-select").value = selected;
+      localStorage.setItem("pureWashLanguage", selected);
+      document.querySelectorAll("[data-i18n]").forEach(function (element) {
+        const value = translations[selected][element.dataset.i18n];
+        if (value) element.textContent = value;
+      });
+      document.querySelectorAll("[data-i18n-html]").forEach(function (element) {
+        const value = translations[selected][element.dataset.i18nHtml];
+        if (value) element.innerHTML = value;
+      });
+      document.querySelectorAll(".pack-add").forEach(function (button) {
+        button.textContent = translations[selected].addToCart;
+      });
+      setAccountMode(accountMode);
+      refreshCustomerAccount();
+    }
+    document.getElementById("language-select").addEventListener("change", function (event) { applyLanguage(event.target.value); });
+    applyLanguage(localStorage.getItem("pureWashLanguage") || "en");
+
+    function loadCart() {
+      try {
+        const value = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
+        return Array.isArray(value) ? value : [];
+      } catch (error) {
+        console.error("Could not read cart.", error);
+        return [];
+      }
+    }
+
+    function saveCart(cart) {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      renderCart();
+    }
+
+    function renderCart() {
+      const cart = loadCart();
+      const quantity = cart.reduce(function (total, item) { return total + item.quantity; }, 0);
+      document.getElementById("cart-count").textContent = String(quantity);
+      document.getElementById("mobile-cart-count").textContent = String(quantity);
+      cartItems.replaceChildren();
+      cart.forEach(function (item, index) {
+        const row = document.createElement("div");
+        row.className = "cart-item";
+        const label = document.createElement("strong");
+        label.textContent = item.pack;
+        const amount = document.createElement("span");
+        amount.textContent = "₹" + (item.unitPrice * item.quantity).toLocaleString("en-IN") + " · Qty " + item.quantity;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "text-button";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", function () {
+          const next = loadCart();
+          next.splice(index, 1);
+          saveCart(next);
+        });
+        row.append(label, amount, remove);
+        cartItems.appendChild(row);
+      });
+      document.getElementById("cart-empty").hidden = cart.length > 0;
+      document.getElementById("cart-checkout").disabled = cart.length === 0;
+    }
 
     document.querySelectorAll(".pack-order").forEach(function (form) {
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         if (!form.reportValidity()) return;
-
-        var params = new URLSearchParams({
+        const item = {
           pack: form.dataset.pack,
-          unitPrice: form.dataset.unitPrice,
-          weightKg: form.dataset.weightKg,
-          quantity: form.elements.quantity.value
-        });
-        window.location.href = "checkout.html?" + params.toString();
+          unitPrice: Number(form.dataset.unitPrice),
+          weightKg: Number(form.dataset.weightKg),
+          quantity: Number(form.elements.quantity.value)
+        };
+        const cart = loadCart();
+        const existing = cart.find(function (entry) { return entry.pack === item.pack; });
+        if (existing) existing.quantity = Math.min(99, existing.quantity + item.quantity);
+        else cart.push(item);
+        saveCart(cart);
+        const congratulations = translations[document.documentElement.lang].cartAdded
+          .replace("{item}", item.pack).replace("{qty}", String(item.quantity));
+        const congratulationsLabel = document.getElementById("cart-congratulations");
+        const congratulationsRule = congratulationsLabel.querySelector(".eyebrow-rule");
+        congratulationsLabel.replaceChildren(congratulationsRule, document.createTextNode(" " + congratulations));
+        congratulationsLabel.hidden = false;
+        cartDialog.showModal();
       });
     });
 
-    const customerOrdersList = document.getElementById("customer-orders-list");
-    const customerOrdersStatus = document.getElementById("customer-orders-status");
-    const refreshCustomerOrders = document.getElementById("refresh-customer-orders");
+    function openAccount() {
+      accountDialog.showModal();
+      document.getElementById("account-message").textContent = "";
+      accountForm.reset();
+    }
+
+    function setAccountMode(mode) {
+      accountMode = mode;
+      const signingUp = mode === "signup";
+      document.getElementById("account-name").hidden = !signingUp;
+      document.getElementById("account-name-label").hidden = !signingUp;
+      document.getElementById("account-name").required = signingUp;
+      document.getElementById("account-password").autocomplete = signingUp ? "new-password" : "current-password";
+      const words = translations[document.documentElement.lang] || translations.en;
+      document.getElementById("account-dialog-title").textContent = signingUp ? words.signupTitle : words.loginTitle;
+      document.getElementById("account-submit").textContent = signingUp ? words.signupButton : words.loginButton;
+      document.getElementById("account-mode-toggle").textContent = signingUp ? words.signupToggle : words.loginToggle;
+      document.getElementById("account-message").textContent = "";
+    }
+
+    async function passwordDigest(password, salt) {
+      if (!window.crypto || !window.crypto.subtle) throw new Error("Secure password hashing is unavailable in this browser. Open the site over HTTPS.");
+      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: Uint8Array.from(atob(salt), function (char) { return char.charCodeAt(0); }), iterations: 120000, hash: "SHA-256" }, key, 256);
+      return btoa(String.fromCharCode.apply(null, new Uint8Array(bits)));
+    }
+
+    document.getElementById("account-mode-toggle").addEventListener("click", function () {
+      setAccountMode(accountMode === "login" ? "signup" : "login");
+    });
+    document.querySelectorAll(".dialog-close").forEach(function (button) {
+      button.addEventListener("click", function () { button.closest("dialog").close(); });
+    });
+    document.getElementById("account-open").addEventListener("click", function () {
+      if (currentCustomer()) {
+        if (window.confirm("Log out of your Swaach Safaai account on this device?")) {
+          sessionStorage.removeItem(CUSTOMER_SESSION_KEY);
+          refreshCustomerAccount();
+          loadCustomerOrders();
+        }
+      } else {
+        openAccount();
+      }
+    });
+    document.getElementById("customer-account-action").addEventListener("click", function () {
+      if (currentCustomer()) {
+        sessionStorage.removeItem(CUSTOMER_SESSION_KEY);
+        refreshCustomerAccount();
+        loadCustomerOrders();
+      } else openAccount();
+    });
+    accountForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!accountForm.reportValidity()) return;
+      const email = accountForm.elements.email.value.trim().toLowerCase();
+      const password = accountForm.elements.password.value;
+      const message = document.getElementById("account-message");
+      const submit = document.getElementById("account-submit");
+      submit.disabled = true;
+      message.textContent = "Checking account…";
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || "[]");
+        if (!Array.isArray(saved)) throw new Error("Saved customer accounts are invalid.");
+        const existing = saved.find(function (user) { return user.email === email; });
+        if (accountMode === "signup") {
+          if (existing) throw new Error("An account already exists for this email. Please log in.");
+          const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+          const salt = btoa(String.fromCharCode.apply(null, saltBytes));
+          const name = accountForm.elements.name.value.trim();
+          saved.push({ email: email, name: name, salt: salt, passwordHash: await passwordDigest(password, salt) });
+          localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(saved));
+          sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify({ email: email, name: name }));
+        } else {
+          if (!existing || await passwordDigest(password, existing.salt) !== existing.passwordHash) {
+            throw new Error("Email or password is incorrect.");
+          }
+          sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify({ email: existing.email, name: existing.name }));
+        }
+        accountDialog.close();
+        refreshCustomerAccount();
+        loadCustomerOrders();
+        if (pendingCheckout) {
+          pendingCheckout = false;
+          window.location.href = "checkout.html?cart=1";
+        }
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    function refreshCustomerAccount() {
+      const customer = currentCustomer();
+      const accountButton = document.getElementById("account-open");
+      const summaryButton = document.getElementById("customer-account-action");
+      const status = document.getElementById("customer-account-status");
+      if (customer) {
+        const words = translations[document.documentElement.lang] || translations.en;
+        accountButton.textContent = words.headerLogout;
+        summaryButton.textContent = words.headerLogout;
+        status.textContent = document.documentElement.lang === "hi"
+          ? customer.name + " (" + customer.email + ") के रूप में लॉग इन हैं। इस ब्राउज़र में ऑर्डर ईमेल के आधार पर दिखते हैं; यह डेमो सर्वर-साइड पहुँच नियंत्रण लागू नहीं करता।"
+          : "Signed in as " + customer.name + " (" + customer.email + "). Orders are filtered to this email in this browser; this static demo does not enforce server-side access control.";
+        document.getElementById("review-account-note").textContent = (document.documentElement.lang === "hi" ? customer.name + " के रूप में लॉग इन हैं। समीक्षाएँ टीम की मंज़ूरी तक रोकी जाएँगी।" : "Signed in as " + customer.name + ". Reviews are held for team approval.");
+        document.getElementById("review-submit").disabled = false;
+      } else {
+        const words = translations[document.documentElement.lang] || translations.en;
+        accountButton.textContent = words.headerLogin;
+        summaryButton.textContent = document.documentElement.lang === "hi" ? "लॉग इन / अकाउंट बनाएँ" : "Log in / Sign up";
+        status.textContent = words.accountPrompt;
+        document.getElementById("review-account-note").textContent = words.accountReviewPrompt;
+        document.getElementById("review-submit").disabled = true;
+      }
+    }
 
     function readLocalOrders() {
-      try {
-        const saved = localStorage.getItem(ORDER_STORAGE_KEY);
-        const orders = saved ? JSON.parse(saved) : [];
-        return Array.isArray(orders) ? orders : [];
-      } catch (error) {
-        customerOrdersStatus.textContent = "Could not read orders saved in this browser.";
-        return [];
-      }
+      const saved = localStorage.getItem(ORDER_STORAGE_KEY);
+      const orders = saved ? JSON.parse(saved) : [];
+      if (!Array.isArray(orders)) throw new Error("Order backup is not a list.");
+      return orders;
     }
 
-    function orderValue(order, keys) {
-      for (const key of keys) {
-        if (order[key] !== undefined && order[key] !== null && order[key] !== "") return order[key];
-      }
-      const normalized = Object.keys(order).reduce(function (result, key) {
-        result[key.toLowerCase().replace(/[^a-z0-9]/g, "")] = key;
-        return result;
-      }, {});
-      for (const key of keys) {
-        const match = normalized[key.toLowerCase().replace(/[^a-z0-9]/g, "")];
-        if (match && order[match] !== undefined && order[match] !== null && order[match] !== "") return order[match];
-      }
-      return "";
+    function belongsToCustomer(order, customer) {
+      return Boolean(customer && (order.customerEmail || order.customerId) &&
+        String(order.customerEmail || order.customerId).toLowerCase() === customer.email.toLowerCase());
     }
 
-    function parseRemoteOrders(payload) {
+    function parseRemoteRows(payload, key) {
       const rows = Array.isArray(payload) ? payload
-        : payload && Array.isArray(payload.orders) ? payload.orders
+        : payload && Array.isArray(payload[key]) ? payload[key]
         : payload && Array.isArray(payload.data) ? payload.data
         : payload && Array.isArray(payload.values) ? payload.values
-        : null;
-      if (!rows) throw new Error("The shared endpoint did not return an orders list.");
+        : [];
       if (rows.length && Array.isArray(rows[0])) {
         const headers = rows[0].map(String);
         return rows.slice(1).map(function (row) {
-          return headers.reduce(function (order, header, index) {
-            order[header] = row[index];
-            return order;
-          }, {});
+          return headers.reduce(function (result, header, index) { result[header] = row[index]; return result; }, {});
         });
       }
       return rows;
     }
 
-    function orderIdentity(order) {
-      const explicitId = orderValue(order, ["orderId", "id"]);
-      if (explicitId) return String(explicitId);
-      return [
-        orderValue(order, ["orderTime", "timestamp", "time"]),
-        orderValue(order, ["phone"]),
-        orderValue(order, ["pack"])
-      ].join("|");
+    function orderField(order, names) {
+      for (const name of names) {
+        if (order[name] !== undefined && order[name] !== null && order[name] !== "") return order[name];
+      }
+      const keys = Object.keys(order).reduce(function (result, key) {
+        result[key.toLowerCase().replace(/[^a-z0-9]/g, "")] = key;
+        return result;
+      }, {});
+      for (const name of names) {
+        const key = keys[name.toLowerCase().replace(/[^a-z0-9]/g, "")];
+        if (key && order[key] !== undefined && order[key] !== null && order[key] !== "") return order[key];
+      }
+      return "";
+    }
+
+    function normalizeCustomerOrder(order) {
+      const normalized = Object.assign({}, order);
+      [
+        ["orderId", ["orderId", "id"]],
+        ["customerEmail", ["customerEmail", "customerId", "email"]],
+        ["status", ["status", "orderStatus"]],
+        ["eta", ["eta", "estimatedArrival", "estimated arrival time"]],
+        ["pack", ["pack", "product"]],
+        ["qty", ["qty", "quantity"]],
+        ["total", ["total"]]
+      ].forEach(function (field) {
+        const value = orderField(order, field[1]);
+        if (value !== "") normalized[field[0]] = value;
+      });
+      return normalized;
     }
 
     function renderCustomerOrders(orders) {
       customerOrdersList.replaceChildren();
+      if (!currentCustomer()) {
+        const empty = document.createElement("p");
+        empty.className = "customer-orders-empty";
+        empty.textContent = "Log in to view the orders placed by your account.";
+        customerOrdersList.appendChild(empty);
+        return;
+      }
       if (!orders.length) {
         const empty = document.createElement("p");
         empty.className = "customer-orders-empty";
@@ -339,81 +675,210 @@
         customerOrdersList.appendChild(empty);
         return;
       }
-
       orders.slice().reverse().forEach(function (order) {
         const card = document.createElement("article");
         card.className = "customer-order-card";
         const top = document.createElement("div");
         top.className = "customer-order-top";
         const pack = document.createElement("h3");
-        pack.textContent = orderValue(order, ["pack"]) || "Liquid Detergent";
+        pack.textContent = orderField(order, ["pack", "product"]) || "Liquid Detergent";
         const status = document.createElement("span");
         status.className = "customer-order-status";
-        const orderStatus = orderValue(order, ["status", "orderStatus"]) || ORDER_STATUSES[0];
-        status.textContent = orderStatus;
+        status.textContent = orderField(order, ["status", "orderStatus"]) || ORDER_STATUSES[0];
         top.append(pack, status);
-
         const detail = document.createElement("p");
         detail.className = "customer-order-detail";
-        const quantity = orderValue(order, ["qty", "quantity"]);
-        const total = orderValue(order, ["total"]);
-        detail.textContent = "Qty " + (quantity || "—") + " · Total ₹" +
-          (Number.isFinite(Number(total)) ? Number(total).toLocaleString("en-IN") : "—");
-
+        const orderQuantity = orderField(order, ["qty", "quantity"]);
+        const orderTotal = orderField(order, ["total"]);
+        detail.textContent = "Qty " + (orderQuantity || "—") + " · Total ₹" + (Number.isFinite(Number(orderTotal)) ? Number(orderTotal).toLocaleString("en-IN") : "—");
         const eta = document.createElement("p");
         eta.className = "customer-order-eta";
-        const etaValue = orderValue(order, ["eta", "estimatedArrival", "estimated arrival time"]);
+        const etaValue = orderField(order, ["eta", "estimatedArrival", "estimated arrival time"]);
         const etaDate = etaValue ? new Date(etaValue) : null;
-        eta.textContent = etaDate && !Number.isNaN(etaDate.getTime())
-          ? "Estimated arrival: " + etaDate.toLocaleString()
-          : "Estimated arrival: to be confirmed";
+        eta.textContent = etaDate && !Number.isNaN(etaDate.getTime()) ? "Estimated arrival: " + etaDate.toLocaleString() : "Estimated arrival: to be confirmed";
         card.append(top, detail, eta);
         customerOrdersList.appendChild(card);
       });
     }
 
     async function loadCustomerOrders() {
-      const localOrders = readLocalOrders();
-      renderCustomerOrders(localOrders);
-      customerOrdersStatus.textContent = localOrders.length
-        ? "Showing orders saved on this device. Checking for team updates…"
-        : "Checking for orders and team updates…";
+      let customer = currentCustomer();
+      let ownOrders = [];
+      function belongsToCustomer(order) {
+        if (!order || typeof order !== "object") return false;
+        const email = orderField(order, ["customerEmail", "customerId", "email"]);
+        return Boolean(customer && email && String(email).toLowerCase() === customer.email.toLowerCase());
+      }
+      try {
+        ownOrders = readLocalOrders().filter(belongsToCustomer);
+        renderCustomerOrders(ownOrders);
+      } catch (error) {
+        customerOrdersStatus.textContent = "Could not read your local order history: " + error.message;
+      }
+      if (!customer) {
+        customerOrdersStatus.textContent = "Sign in to see orders belonging to your account.";
+        refreshCustomerOrders.disabled = true;
+        return;
+      }
+      customerOrdersStatus.textContent = ownOrders.length ? "Your device orders are shown. Checking for team updates…" : "Checking for your account orders…";
       refreshCustomerOrders.disabled = true;
       try {
         const response = await fetch(TEAM_WEBHOOK_URL, { cache: "no-store" });
         if (!response.ok) throw new Error("Shared order service returned HTTP " + response.status + ".");
-        const remoteOrders = parseRemoteOrders(await response.json());
-        const merged = localOrders.slice();
+        const remoteOrders = parseRemoteRows(await response.json(), "orders")
+          .filter(belongsToCustomer).map(normalizeCustomerOrder);
+        const allLocalOrders = readLocalOrders();
         remoteOrders.forEach(function (remoteOrder) {
-          if (!remoteOrder || typeof remoteOrder !== "object") return;
-          const identity = orderIdentity(remoteOrder);
-          const localIndex = merged.findIndex(function (localOrder) {
-            return identity && orderIdentity(localOrder) === identity;
+          const remoteId = orderField(remoteOrder, ["orderId", "id"]);
+          const index = allLocalOrders.findIndex(function (localOrder) {
+            return remoteId && String(orderField(localOrder, ["orderId", "id"])) === String(remoteId);
           });
-          if (localIndex >= 0) merged[localIndex] = Object.assign({}, merged[localIndex], remoteOrder);
-          else merged.push(remoteOrder);
+          if (index >= 0) allLocalOrders[index] = Object.assign({}, allLocalOrders[index], remoteOrder);
+          else allLocalOrders.push(remoteOrder);
         });
-        try {
-          localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(merged));
-        } catch (error) {
-          customerOrdersStatus.textContent = "Showing shared orders; browser storage could not be updated.";
-          renderCustomerOrders(merged);
-          return;
-        }
-        renderCustomerOrders(merged);
-        customerOrdersStatus.textContent = "Showing " + merged.length + " order" + (merged.length === 1 ? "" : "s") + " with the latest available team updates.";
+        localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(allLocalOrders));
+        ownOrders = allLocalOrders.filter(belongsToCustomer);
+        renderCustomerOrders(ownOrders);
+        customerOrdersStatus.textContent = "Showing " + ownOrders.length + " order" + (ownOrders.length === 1 ? "" : "s") + " for " + customer.email + ".";
       } catch (error) {
-        customerOrdersStatus.textContent = localOrders.length
-          ? "Showing device orders. Shared tracking is unavailable right now."
-          : "Could not reach shared orders. Orders from this device will appear here after checkout.";
+        customerOrdersStatus.textContent = ownOrders.length ? "Showing your device orders. Shared tracking is unavailable right now." : "No shared orders were available for this account.";
       } finally {
         refreshCustomerOrders.disabled = false;
       }
     }
 
-    refreshCustomerOrders.addEventListener("click", loadCustomerOrders);
-    window.addEventListener("focus", loadCustomerOrders);
+    document.getElementById("cart-open").addEventListener("click", function () {
+      document.getElementById("cart-congratulations").hidden = true;
+      cartDialog.showModal();
+    });
+    document.getElementById("mobile-cart").addEventListener("click", function () {
+      document.getElementById("cart-congratulations").hidden = true;
+      cartDialog.showModal();
+    });
+    document.getElementById("cart-continue").addEventListener("click", function () { cartDialog.close(); });
+    document.getElementById("cart-checkout").addEventListener("click", function () {
+      if (!loadCart().length) return;
+      cartDialog.close();
+      if (!currentCustomer()) {
+        pendingCheckout = true;
+        setAccountMode("login");
+        openAccount();
+        return;
+      }
+      window.location.href = "checkout.html?cart=1";
+    });
+    document.getElementById("customer-account-dialog").addEventListener("close", function () {
+      if (pendingCheckout && !currentCustomer()) pendingCheckout = false;
+    });
+
+    function renderReviews(reviews) {
+      const list = document.getElementById("approved-reviews");
+      list.replaceChildren();
+      const published = reviews.filter(function (review) {
+        if (!review || typeof review !== "object") return false;
+        const verified = orderField(review, ["verified", "approved"]);
+        const status = orderField(review, ["status", "reviewStatus"]);
+        return verified === true || String(verified).toLowerCase() === "true" || String(status).toLowerCase() === "approved";
+      });
+      if (!published.length) {
+        const empty = document.createElement("p");
+        empty.className = "review-empty";
+        empty.textContent = "No verified reviews yet. Be the first to share your experience.";
+        list.appendChild(empty);
+        return;
+      }
+      published.forEach(function (review) {
+        const card = document.createElement("article");
+        card.className = "review-card";
+        const rating = document.createElement("p");
+        rating.className = "review-stars";
+        const reviewRating = Number(orderField(review, ["rating", "stars"])) || 5;
+        rating.textContent = "★".repeat(Math.max(1, Math.min(5, reviewRating))) + " · Verified";
+        const text = document.createElement("p");
+        text.textContent = orderField(review, ["review", "text", "comment"]);
+        const author = document.createElement("strong");
+        author.textContent = orderField(review, ["customerName", "name"]) || "Customer";
+        card.append(rating, text, author);
+        list.appendChild(card);
+      });
+    }
+
+    async function loadReviews() {
+      let localReviews = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY) || "[]");
+        if (Array.isArray(stored)) localReviews = stored;
+      } catch (error) {
+        document.getElementById("reviews-status").textContent = "Could not read local reviews.";
+      }
+      renderReviews(localReviews);
+      try {
+        const response = await fetch(TEAM_WEBHOOK_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("Review service returned HTTP " + response.status + ".");
+        const payload = await response.json();
+        const remote = parseRemoteRows(payload, "reviews");
+        const combined = localReviews.slice();
+        remote.forEach(function (review) {
+          const index = combined.findIndex(function (item) { return item.reviewId && item.reviewId === review.reviewId; });
+          if (index >= 0) combined[index] = Object.assign({}, combined[index], review);
+          else combined.push(review);
+        });
+        renderReviews(combined);
+        document.getElementById("reviews-status").textContent = "Only reviews approved by the team are published.";
+      } catch (error) {
+        document.getElementById("reviews-status").textContent = "Showing verified reviews available on this device.";
+      }
+    }
+
+    document.getElementById("review-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const customer = currentCustomer();
+      if (!customer || !event.currentTarget.reportValidity()) return;
+      const review = {
+        reviewId: "review-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+        customerEmail: customer.email,
+        customerName: customer.name,
+        rating: Number(document.getElementById("review-rating").value),
+        review: document.getElementById("review-text").value.trim(),
+        status: "pending",
+        verified: false,
+        submittedAt: new Date().toISOString()
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY) || "[]");
+        if (!Array.isArray(saved)) throw new Error("Local review storage is invalid.");
+        saved.push(review);
+        localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(saved));
+      } catch (error) {
+        document.getElementById("reviews-status").textContent = "Could not save your review locally: " + error.message;
+        return;
+      }
+      document.getElementById("review-text").value = "";
+      document.getElementById("reviews-status").textContent = "Thanks. Your review is waiting for team verification and is not public yet.";
+      try {
+        await fetch(TEAM_WEBHOOK_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify(Object.assign({ action: "review_submit" }, review)),
+          keepalive: true
+        });
+      } catch (error) {
+        console.error("Could not send review to team endpoint; local pending review is retained.", error);
+        document.getElementById("reviews-status").textContent = "Saved on this device, but team sync could not be started. The review remains pending.";
+      }
+    });
+
+    document.getElementById("refresh-customer-orders").addEventListener("click", loadCustomerOrders);
+    window.addEventListener("focus", function () { loadCustomerOrders(); loadReviews(); });
+    refreshCustomerAccount();
+    renderCart();
     loadCustomerOrders();
+    loadReviews();
+    if (new URLSearchParams(window.location.search).get("login") === "1") {
+      setAccountMode("login");
+      openAccount();
+    }
   </script>
 </body>
 </html>
