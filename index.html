@@ -733,8 +733,17 @@
           const index = allLocalOrders.findIndex(function (localOrder) {
             return remoteId && String(orderField(localOrder, ["orderId", "id"])) === String(remoteId);
           });
-          if (index >= 0) allLocalOrders[index] = Object.assign({}, allLocalOrders[index], remoteOrder);
-          else allLocalOrders.push(remoteOrder);
+          if (index >= 0) {
+            const localOrder = allLocalOrders[index];
+            const mergedOrder = Object.assign({}, localOrder, remoteOrder);
+            if (!orderField(remoteOrder, ["status", "orderStatus"])) {
+              mergedOrder.status = orderField(localOrder, ["status", "orderStatus"]);
+            }
+            if (!orderField(remoteOrder, ["eta", "estimatedArrival", "estimated arrival time"])) {
+              mergedOrder.eta = orderField(localOrder, ["eta", "estimatedArrival", "estimated arrival time"]);
+            }
+            allLocalOrders[index] = mergedOrder;
+          } else allLocalOrders.push(remoteOrder);
         });
         localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(allLocalOrders));
         ownOrders = allLocalOrders.filter(belongsToCustomer);

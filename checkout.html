@@ -520,9 +520,7 @@
         return;
       }
 
-      const contactFields = Array.from(form.elements).filter(function (field) {
-        return field.name !== "paymentMethod" && field.type !== "submit" && field.type !== "button";
-      });
+      const contactFields = form.querySelectorAll('input:not([name="paymentMethod"]):not([type="button"]):not([type="submit"]), textarea, select');
       for (const field of contactFields) {
         if (!field.reportValidity()) return;
       }
