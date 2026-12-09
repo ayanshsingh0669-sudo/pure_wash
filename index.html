@@ -51,8 +51,18 @@
           <span>Everyday laundry. Straightforward prices.</span>
         </div>
       </div>
-      <div class="hero-art" aria-label="Illustration of Swaach Safaai liquid detergent bottles" role="img">
-        <img class="hero-logo" src="swaach-safaai-logo.png" alt="Swaach Safaai — cleaner and better, the perfect duo">
+      <div class="hero-art">
+        <svg class="hero-logo" viewBox="0 0 360 360" role="img" aria-labelledby="hero-art-title hero-art-description">
+          <title id="hero-art-title">Swaach Safaai liquid detergent</title>
+          <desc id="hero-art-description">A detergent bottle beneath the Swaach Safaai name, with a star placed clear of the lettering and pump.</desc>
+          <path d="M317 17l8 17 18 2-14 12 4 18-16-9-16 9 4-18-14-12 18-2z" fill="#D9A441"/>
+          <text x="180" y="72" text-anchor="middle" fill="#F2B600" stroke="#7D352F" stroke-width="1" paint-order="stroke" font-family="Georgia,serif" font-size="31" font-weight="700">Swaach Safaai</text>
+          <path d="M151 119v-13c0-7 5-12 12-12h34c7 0 12 5 12 12v13" fill="#56A7B8" stroke="#1F2937" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M139 135h82l13 177H126z" fill="#67B4B3" stroke="#1F2937" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M130 198h100v61H130z" fill="#438FA7" stroke="#1F2937" stroke-width="2"/>
+          <path d="M145 218h70m-70 14h54" stroke="#F8F7F1" stroke-width="3" stroke-linecap="round"/>
+          <text x="180" y="345" text-anchor="middle" fill="#713B3B" font-family="Arial,sans-serif" font-size="12">Cleaner and better, the perfect duo.</text>
+        </svg>
       </div>
       <div class="hero-index"><span>01</span> / THE SWAACH SAFAAI RANGE</div>
     </section>
@@ -385,19 +395,59 @@
     const cartItems = document.getElementById("cart-items");
     let accountMode = "login";
     let pendingCheckout = false;
+    let isSubmittingReview = false;
+    let customerSessionCache = null;
+    let reviewSubmissionSequence = 0;
 
     document.getElementById("year").textContent = new Date().getFullYear();
 
+    function readStorage(storageName, key, fallback) {
+      try {
+        const value = window[storageName].getItem(key);
+        return value === null ? fallback : value;
+      } catch (error) {
+        console.error("Could not read browser storage for " + key + ".", error);
+        return fallback;
+      }
+    }
+
+    function writeStorage(storageName, key, value) {
+      try {
+        window[storageName].setItem(key, value);
+        return true;
+      } catch (error) {
+        console.error("Could not write browser storage for " + key + ".", error);
+        return false;
+      }
+    }
+
+    function removeStorage(storageName, key) {
+      try {
+        window[storageName].removeItem(key);
+        return true;
+      } catch (error) {
+        console.error("Could not remove browser storage for " + key + ".", error);
+        return false;
+      }
+    }
+
     function currentCustomer() {
-      try { return JSON.parse(sessionStorage.getItem(CUSTOMER_SESSION_KEY) || "null"); }
-      catch (error) { console.error("Could not read customer session.", error); return null; }
+      const saved = readStorage("sessionStorage", CUSTOMER_SESSION_KEY, null);
+      if (saved === null) return customerSessionCache;
+      try {
+        customerSessionCache = JSON.parse(saved);
+        return customerSessionCache;
+      } catch (error) {
+        console.error("Could not parse customer session.", error);
+        return customerSessionCache;
+      }
     }
 
     function applyLanguage(language) {
       const selected = translations[language] ? language : "en";
       document.documentElement.lang = selected;
       document.getElementById("language-select").value = selected;
-      localStorage.setItem("pureWashLanguage", selected);
+      writeStorage("localStorage", "pureWashLanguage", selected);
       document.querySelectorAll("[data-i18n]").forEach(function (element) {
         const value = translations[selected][element.dataset.i18n];
         if (value) element.textContent = value;
@@ -413,12 +463,32 @@
       refreshCustomerAccount();
     }
     document.getElementById("language-select").addEventListener("change", function (event) { applyLanguage(event.target.value); });
-    applyLanguage(localStorage.getItem("pureWashLanguage") || "en");
+    applyLanguage(readStorage("localStorage", "pureWashLanguage", "en"));
 
     function loadCart() {
       try {
         const value = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
-        return Array.isArray(value) ? value : [];
+        if (!Array.isArray(value)) {
+          writeStorage("localStorage", CART_STORAGE_KEY, "[]");
+          return [];
+        }
+        const catalog = Array.from(document.querySelectorAll(".pack-order")).reduce(function (result, form) {
+          result[form.dataset.pack] = {
+            unitPrice: Number(form.dataset.unitPrice),
+            weightKg: Number(form.dataset.weightKg)
+          };
+          return result;
+        }, {});
+        const validCart = value.filter(function (item) {
+          return item && Object.prototype.hasOwnProperty.call(catalog, item.pack) &&
+            item.unitPrice === catalog[item.pack].unitPrice &&
+            item.weightKg === catalog[item.pack].weightKg &&
+            Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 99;
+        });
+        if (validCart.length !== value.length) {
+          writeStorage("localStorage", CART_STORAGE_KEY, JSON.stringify(validCart));
+        }
+        return validCart;
       } catch (error) {
         console.error("Could not read cart.", error);
         return [];
@@ -426,7 +496,9 @@
     }
 
     function saveCart(cart) {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      if (!writeStorage("localStorage", CART_STORAGE_KEY, JSON.stringify(cart))) {
+        document.getElementById("customer-orders-status").textContent = "Browser storage is unavailable; your cart could not be saved.";
+      }
       renderCart();
     }
 
@@ -520,7 +592,8 @@
     document.getElementById("account-open").addEventListener("click", function () {
       if (currentCustomer()) {
         if (window.confirm("Log out of your Swaach Safaai account on this device?")) {
-          sessionStorage.removeItem(CUSTOMER_SESSION_KEY);
+          removeStorage("sessionStorage", CUSTOMER_SESSION_KEY);
+          customerSessionCache = null;
           refreshCustomerAccount();
           loadCustomerOrders();
         }
@@ -530,7 +603,8 @@
     });
     document.getElementById("customer-account-action").addEventListener("click", function () {
       if (currentCustomer()) {
-        sessionStorage.removeItem(CUSTOMER_SESSION_KEY);
+        removeStorage("sessionStorage", CUSTOMER_SESSION_KEY);
+        customerSessionCache = null;
         refreshCustomerAccount();
         loadCustomerOrders();
       } else openAccount();
@@ -545,7 +619,7 @@
       submit.disabled = true;
       message.textContent = "Checking account…";
       try {
-        const saved = JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || "[]");
+        const saved = JSON.parse(readStorage("localStorage", CUSTOMER_STORAGE_KEY, "[]"));
         if (!Array.isArray(saved)) throw new Error("Saved customer accounts are invalid.");
         const existing = saved.find(function (user) { return user.email === email; });
         if (accountMode === "signup") {
@@ -554,13 +628,21 @@
           const salt = btoa(String.fromCharCode.apply(null, saltBytes));
           const name = accountForm.elements.name.value.trim();
           saved.push({ email: email, name: name, salt: salt, passwordHash: await passwordDigest(password, salt) });
-          localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(saved));
-          sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify({ email: email, name: name }));
+          if (!writeStorage("localStorage", CUSTOMER_STORAGE_KEY, JSON.stringify(saved))) {
+            throw new Error("Could not save your account in browser storage.");
+          }
+          customerSessionCache = { email: email, name: name };
+          if (!writeStorage("sessionStorage", CUSTOMER_SESSION_KEY, JSON.stringify(customerSessionCache))) {
+            throw new Error("Could not save your login session in browser storage.");
+          }
         } else {
           if (!existing || await passwordDigest(password, existing.salt) !== existing.passwordHash) {
             throw new Error("Email or password is incorrect.");
           }
-          sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify({ email: existing.email, name: existing.name }));
+          customerSessionCache = { email: existing.email, name: existing.name };
+          if (!writeStorage("sessionStorage", CUSTOMER_SESSION_KEY, JSON.stringify(customerSessionCache))) {
+            throw new Error("Could not save your login session in browser storage.");
+          }
         }
         accountDialog.close();
         refreshCustomerAccount();
@@ -582,6 +664,7 @@
       const summaryButton = document.getElementById("customer-account-action");
       const status = document.getElementById("customer-account-status");
       if (customer) {
+        document.getElementById("review-form").hidden = false;
         const words = translations[document.documentElement.lang] || translations.en;
         accountButton.textContent = words.headerLogout;
         summaryButton.textContent = words.headerLogout;
@@ -591,6 +674,7 @@
         document.getElementById("review-account-note").textContent = (document.documentElement.lang === "hi" ? customer.name + " के रूप में लॉग इन हैं। समीक्षाएँ टीम की मंज़ूरी तक रोकी जाएँगी।" : "Signed in as " + customer.name + ". Reviews are held for team approval.");
         document.getElementById("review-submit").disabled = false;
       } else {
+        document.getElementById("review-form").hidden = true;
         const words = translations[document.documentElement.lang] || translations.en;
         accountButton.textContent = words.headerLogin;
         summaryButton.textContent = document.documentElement.lang === "hi" ? "लॉग इन / अकाउंट बनाएँ" : "Log in / Sign up";
@@ -601,7 +685,7 @@
     }
 
     function readLocalOrders() {
-      const saved = localStorage.getItem(ORDER_STORAGE_KEY);
+      const saved = readStorage("localStorage", ORDER_STORAGE_KEY, null);
       const orders = saved ? JSON.parse(saved) : [];
       if (!Array.isArray(orders)) throw new Error("Order backup is not a list.");
       return orders;
@@ -745,7 +829,9 @@
             allLocalOrders[index] = mergedOrder;
           } else allLocalOrders.push(remoteOrder);
         });
-        localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(allLocalOrders));
+        if (!writeStorage("localStorage", ORDER_STORAGE_KEY, JSON.stringify(allLocalOrders))) {
+          customerOrdersStatus.textContent = "Orders were refreshed, but browser storage could not save the latest tracking updates.";
+        }
         ownOrders = allLocalOrders.filter(belongsToCustomer);
         renderCustomerOrders(ownOrders);
         customerOrdersStatus.textContent = "Showing " + ownOrders.length + " order" + (ownOrders.length === 1 ? "" : "s") + " for " + customer.email + ".";
@@ -815,7 +901,7 @@
     async function loadReviews() {
       let localReviews = [];
       try {
-        const stored = JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY) || "[]");
+        const stored = JSON.parse(readStorage("localStorage", REVIEW_STORAGE_KEY, "[]"));
         if (Array.isArray(stored)) localReviews = stored;
       } catch (error) {
         document.getElementById("reviews-status").textContent = "Could not read local reviews.";
@@ -842,9 +928,12 @@
     document.getElementById("review-form").addEventListener("submit", async function (event) {
       event.preventDefault();
       const customer = currentCustomer();
-      if (!customer || !event.currentTarget.reportValidity()) return;
+      if (isSubmittingReview || !customer || !event.currentTarget.reportValidity()) return;
+      isSubmittingReview = true;
+      const submitButton = document.getElementById("review-submit");
+      submitButton.disabled = true;
       const review = {
-        reviewId: "review-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+        reviewId: "REV-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-" + (++reviewSubmissionSequence),
         customerEmail: customer.email,
         customerName: customer.name,
         rating: Number(document.getElementById("review-rating").value),
@@ -853,17 +942,20 @@
         verified: false,
         submittedAt: new Date().toISOString()
       };
+      let savedLocally = true;
       try {
-        const saved = JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY) || "[]");
+        const saved = JSON.parse(readStorage("localStorage", REVIEW_STORAGE_KEY, "[]"));
         if (!Array.isArray(saved)) throw new Error("Local review storage is invalid.");
         saved.push(review);
-        localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(saved));
+        savedLocally = writeStorage("localStorage", REVIEW_STORAGE_KEY, JSON.stringify(saved));
       } catch (error) {
-        document.getElementById("reviews-status").textContent = "Could not save your review locally: " + error.message;
-        return;
+        savedLocally = false;
+        console.error("Could not save review locally; continuing with webhook submission.", error);
       }
       document.getElementById("review-text").value = "";
-      document.getElementById("reviews-status").textContent = "Thanks. Your review is waiting for team verification and is not public yet.";
+      document.getElementById("reviews-status").textContent = savedLocally
+        ? "Thanks. Your review is waiting for team verification and is not public yet."
+        : "Review submission is being sent; browser storage could not save a local copy.";
       try {
         await fetch(TEAM_WEBHOOK_URL, {
           method: "POST",
@@ -874,7 +966,12 @@
         });
       } catch (error) {
         console.error("Could not send review to team endpoint; local pending review is retained.", error);
-        document.getElementById("reviews-status").textContent = "Saved on this device, but team sync could not be started. The review remains pending.";
+        document.getElementById("reviews-status").textContent = savedLocally
+          ? "Saved on this device, but team sync could not be started. The review remains pending."
+          : "The team sync could not be started, and browser storage could not save a local copy.";
+      } finally {
+        isSubmittingReview = false;
+        submitButton.disabled = !currentCustomer();
       }
     });
 

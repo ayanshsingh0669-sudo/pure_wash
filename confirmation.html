@@ -29,7 +29,7 @@
       <p id="confirmation-message" class="confirmation-lede" role="status" aria-live="polite">Checking your order details…</p>
       <div id="confirmation-summary" class="confirmation-summary"></div>
       <p id="confirmation-sync" class="confirmation-sync"></p>
-      <p class="confirmation-demo-note">This is a demo storefront. UPI is not charged here, and the test QR is not for payment.</p>
+      <p class="confirmation-demo-note">UPI payments are sent through your selected UPI app. The IQ bypass is for test use only.</p>
       <a class="button button-primary" href="index.html#my-orders">View order summary <span aria-hidden="true">→</span></a>
     </section>
   </main>
@@ -47,6 +47,7 @@
     const ORDER_STORAGE_KEY = "pureWashTeamOrders";
     const params = new URLSearchParams(window.location.search);
     const orderId = params.get("orderId");
+    const paymentPending = params.get("payment") === "pending";
     const message = document.getElementById("confirmation-message");
     const summary = document.getElementById("confirmation-summary");
     const syncMessage = document.getElementById("confirmation-sync");
@@ -62,9 +63,15 @@
         ? orders.find(function (item) { return item.orderId === orderId; })
         : null;
       if (!order) {
-        message.textContent = "We couldn’t find this order in the local browser backup. Please check the Order Summary on the shop page.";
+        message.textContent = paymentPending
+          ? "Your order was submitted as pending while payment confirmation is being checked."
+          : params.get("local") === "failed"
+          ? "This browser could not save a local copy. Check the team dashboard for the submitted order."
+          : "We couldn’t find this order in the local browser backup. Please check the Order Summary on the shop page.";
       } else {
-        message.textContent = "Thanks, " + order.name + ". Your order is confirmed.";
+        message.textContent = order.status === "Pending Payment Check"
+          ? "Thanks, " + order.name + ". Your order is saved while payment confirmation is pending."
+          : "Thanks, " + order.name + ". Your order is confirmed.";
         const details = [
           ["Order", order.pack + " · Qty " + order.qty],
           ["Total", formatRupees(order.total)],
@@ -83,11 +90,17 @@
         });
       }
     } catch (error) {
-      message.textContent = "The order confirmation could not read local browser storage.";
+      message.textContent = paymentPending
+        ? "Your order was submitted as pending while payment confirmation is being checked."
+        : "The order confirmation could not read local browser storage.";
     }
 
-    if (params.get("sync") === "failed") {
-      syncMessage.textContent = "The webhook request could not be started. Your order remains saved on this device.";
+    if (params.get("local") === "failed" && params.get("sync") === "failed") {
+      syncMessage.textContent = "The local backup failed and the webhook request could not be started. Contact the team to verify the order.";
+    } else if (params.get("local") === "failed") {
+      syncMessage.textContent = "The webhook request was submitted, but this page cannot verify sheet receipt.";
+    } else if (params.get("sync") === "failed") {
+      syncMessage.textContent = "The webhook request could not be started. Your local backup is retained.";
     } else {
       syncMessage.textContent = "Your order is saved on this device. The team webhook request was submitted, but this page cannot verify sheet receipt.";
     }

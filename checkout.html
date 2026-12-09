@@ -55,7 +55,7 @@
         </div>
         <p id="shipping-weight" class="summary-footnote"></p>
         <a class="summary-continue" href="index.html#shop">Add or change an item <span aria-hidden="true">↗</span></a>
-        <p class="summary-footnote">Delivery estimate is from Dwarka, New Delhi (110075). No payment is collected on this page.</p>
+        <p class="summary-footnote">Delivery estimate is from Dwarka, New Delhi (110075). UPI payment opens in your payment app.</p>
       </section>
 
       <section class="details-panel" aria-labelledby="details-title">
@@ -84,11 +84,14 @@
               <span class="upi-option-copy"><strong>UPI</strong><span>Available now</span></span>
             </label>
             <div id="upi-payment-details" class="upi-payment-details" hidden>
-              <p class="upi-note">Test payment only · UPI ID: <strong>swaachsafaai-test@upi</strong>. Do not send real money using this demo QR.</p>
-              <div class="test-qr-card">
-                <svg id="test-qr" class="test-qr" viewBox="0 0 29 29" role="img" aria-label="Fake test-only UPI QR code"></svg>
-                <span>TEST QR · NOT FOR PAYMENT</span>
+              <p class="upi-note">Pay to <strong id="upi-id">ayansh13@fam</strong>. The QR and app link include your exact order total.</p>
+              <p id="upi-amount-prompt" class="upi-amount-prompt">Enter your delivery PIN to calculate the payment amount.</p>
+              <div id="upi-qr-card" class="upi-qr-card" hidden>
+                <img id="upi-payment-qr" class="upi-payment-qr" alt="Scannable UPI payment QR for the exact order total" referrerpolicy="no-referrer">
+                <span id="upi-qr-amount"></span>
               </div>
+              <a id="upi-pay-link" class="button button-primary upi-pay-link" hidden rel="noreferrer">Pay via UPI App <span aria-hidden="true">↗</span></a>
+              <button id="verify-payment" class="button button-clear verify-payment" type="button" disabled>Verify payment</button>
             </div>
             <button id="other-payment" class="other-payment-button" type="button">Choose another payment option</button>
             <p id="other-payment-note" class="other-payment-note" role="status" hidden>Only UPI is available right now.</p>
@@ -96,12 +99,30 @@
 
           <button id="iq-bypass" class="iq-bypass" type="button">IQ</button>
           <button class="button button-primary checkout-submit" type="submit" disabled>Confirm Order <span aria-hidden="true">→</span></button>
-          <p class="form-privacy">The IQ test bypass is for demonstrations only. This static page does not process payments.</p>
+          <p class="form-privacy">UPI payments are checked through the configured webhook. If payment is not confirmed within two minutes, you can submit the order as pending.</p>
           <p id="confirmation" class="confirmation-message" role="status" hidden></p>
         </form>
       </section>
     </div>
   </main>
+
+  <dialog id="payment-check-dialog" class="site-dialog payment-check-dialog" aria-labelledby="payment-check-title">
+    <p class="eyebrow"><span class="eyebrow-rule"></span> PAYMENT CHECK</p>
+    <h2 id="payment-check-title">Confirming payment.</h2>
+    <p class="payment-check-copy">Confirming payment, please wait a few moments...</p>
+    <p class="payment-check-amount">Amount being checked <strong id="payment-check-amount">—</strong></p>
+    <div class="payment-countdown" aria-live="polite">
+      <strong id="payment-countdown">02:00</strong>
+      <span>time remaining</span>
+    </div>
+    <label for="payment-utr">UPI transaction reference <span class="optional-label">OPTIONAL</span></label>
+    <input id="payment-utr" class="payment-utr" type="text" maxlength="100" autocomplete="off" placeholder="Enter UTR if available">
+    <p id="payment-check-status" class="payment-check-status" role="status">We’ll check again automatically every 6 seconds.</p>
+    <div class="payment-check-actions">
+      <button id="check-payment-now" class="button button-primary" type="button">Check Now</button>
+      <button id="continue-pending" class="button button-clear" type="button">Continue as Pending</button>
+    </div>
+  </dialog>
 
   <footer class="site-footer">
     <a class="wordmark footer-wordmark" href="index.html">
@@ -114,6 +135,9 @@
 
   <script>
     const TEAM_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzC3H9Nqm0U10iyLNlPoiwnQH8aIIL_3zTkah_tq0vbrpFvFVVvmo902kxe58OgvtxvfA/exec";
+    const UPI_ID = "ayansh13@fam";
+    const PAYMENT_CHECK_DURATION_MS = 120000;
+    const PAYMENT_CHECK_INTERVAL_MS = 6000;
     const ORDER_STORAGE_KEY = "pureWashTeamOrders";
     const ORDER_STATUSES = [
       "Order Confirmed",
@@ -145,19 +169,25 @@
     const form = document.getElementById("checkout-form");
     const query = new URLSearchParams(window.location.search);
     let customerSession = null;
+    let customerSessionStorageUnavailable = false;
     try { customerSession = JSON.parse(sessionStorage.getItem("pureWashCustomerSession") || "null"); }
-    catch (error) { console.error("Could not read customer session.", error); }
+    catch (error) {
+      customerSessionStorageUnavailable = true;
+      console.error("Could not read customer session.", error);
+    }
     const requestedCart = query.get("cart") === "1";
     let lineItems = [];
     if (requestedCart) {
       try {
         const cart = JSON.parse(localStorage.getItem("pureWashCart") || "[]");
-        if (Array.isArray(cart)) {
-          lineItems = cart.filter(function (item) {
+        if (Array.isArray(cart) && cart.length > 0) {
+          const validCart = cart.every(function (item) {
             return item && Object.prototype.hasOwnProperty.call(PACK_PRICES, item.pack) &&
               item.unitPrice === PACK_PRICES[item.pack] && item.weightKg === PACK_WEIGHTS_KG[item.pack] &&
               Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 99;
           });
+          if (validCart) lineItems = cart;
+          else console.error("Checkout cart contains invalid products or quantities; refusing partial checkout.");
         }
       } catch (error) {
         console.error("Could not read cart for checkout.", error);
@@ -179,14 +209,30 @@
     const packWeightKg = lineItems.reduce(function (total, item) { return total + item.weightKg * item.quantity; }, 0);
     const orderContent = document.getElementById("order-content");
     const submitButton = form.querySelector('button[type="submit"]');
+    const iqButton = document.getElementById("iq-bypass");
     const paymentOptions = form.querySelectorAll('input[name="paymentMethod"]');
     const couponInput = document.getElementById("coupon-code");
     const couponMessage = document.getElementById("coupon-message");
     const customerAddress = document.getElementById("customer-address");
     const customerPin = document.getElementById("customer-pin");
+    const verifyPaymentButton = document.getElementById("verify-payment");
+    const paymentCheckDialog = document.getElementById("payment-check-dialog");
+    const paymentUtrInput = document.getElementById("payment-utr");
+    const checkPaymentNowButton = document.getElementById("check-payment-now");
+    const continuePendingButton = document.getElementById("continue-pending");
+    let upiImageRequestUrl = "";
     let activeCoupon = null;
     let couponDiscount = 0;
     let deliveryFee = null;
+    let isSubmitting = false;
+    let orderIdSequence = 0;
+    let paymentCheckInterval = null;
+    let paymentCountdownInterval = null;
+    let paymentCheckInFlight = false;
+    let paymentCheckController = null;
+    let paymentDeadline = 0;
+    let paymentFlowSettled = false;
+    let currentPaymentOrder = null;
 
     function formatRupees(amount) {
       return "₹" + amount.toLocaleString("en-IN", {
@@ -195,14 +241,8 @@
       });
     }
 
-    function isDwarkaAddress() {
-      return /dwarka/i.test(customerAddress.value);
-    }
-
     function isDwarkaPin(pin) {
-      return ["110075", "110077", "110078"].some(function (prefix) {
-        return pin.startsWith(prefix);
-      });
+      return ["110075", "110077", "110078"].includes(pin);
     }
 
     function getDeliveryZone(pin) {
@@ -222,17 +262,51 @@
       const deliveryLabel = document.getElementById("delivery-fee");
       const totalLabel = document.getElementById("order-total");
       if (deliveryFee === null) {
-        deliveryLabel.textContent = isDwarkaAddress() ? formatRupees(0) + " · Dwarka" : "Enter a 6-digit PIN";
+        deliveryLabel.textContent = "Enter a 6-digit PIN";
         totalLabel.textContent = "—";
+        updateUpiPaymentDetails();
         return;
       }
       deliveryLabel.textContent = deliveryFee === 0 ? formatRupees(0) + " · Dwarka" : formatRupees(deliveryFee);
       totalLabel.textContent = formatRupees(discountedSubtotal + deliveryFee);
+      updateUpiPaymentDetails();
+    }
+
+    function updateUpiPaymentDetails() {
+      const total = deliveryFee === null ? null : Math.max(0, subtotal - couponDiscount) + deliveryFee;
+      const qrCard = document.getElementById("upi-qr-card");
+      const qrImage = document.getElementById("upi-payment-qr");
+      const qrAmount = document.getElementById("upi-qr-amount");
+      const amountPrompt = document.getElementById("upi-amount-prompt");
+      const payLink = document.getElementById("upi-pay-link");
+      if (total === null) {
+        qrCard.hidden = true;
+        amountPrompt.hidden = false;
+        payLink.hidden = true;
+        payLink.removeAttribute("href");
+        qrImage.removeAttribute("src");
+        upiImageRequestUrl = "";
+        return;
+      }
+
+      const upiUri = "upi://pay?pa=" + UPI_ID +
+        "&pn=Swaach%20Safaai&am=" + encodeURIComponent(String(total)) + "&cu=INR";
+      const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&format=png&data=" +
+        encodeURIComponent(upiUri);
+      if (qrUrl !== upiImageRequestUrl) {
+        qrImage.src = qrUrl;
+        upiImageRequestUrl = qrUrl;
+      }
+      qrAmount.textContent = "Pay exactly " + formatRupees(total);
+      amountPrompt.hidden = true;
+      qrCard.hidden = false;
+      payLink.href = upiUri;
+      payLink.hidden = false;
     }
 
     function updateDelivery() {
       const pin = customerPin.value;
-      const dwarka = isDwarkaPin(pin) || isDwarkaAddress();
+      const dwarka = isDwarkaPin(pin);
       if (dwarka) {
         deliveryFee = 0;
       } else if (!/^[0-9]{6}$/.test(pin)) {
@@ -240,7 +314,7 @@
       } else {
         const zone = getDeliveryZone(pin);
         const billableExtraWeight = Math.max(0, packWeightKg - 1);
-        deliveryFee = zone.base + (billableExtraWeight * zone.perExtraKg);
+        deliveryFee = Math.round(zone.base + (billableExtraWeight * zone.perExtraKg));
       }
 
       document.getElementById("shipping-weight").textContent =
@@ -258,7 +332,10 @@
 
     function updateSubmitState() {
       const upiSelected = form.querySelector('input[name="paymentMethod"]:checked');
-      submitButton.disabled = !validOrder || !customerSession || deliveryFee === null || !upiSelected;
+      submitButton.disabled = isSubmitting || !validOrder || (!customerSession && !customerSessionStorageUnavailable) || deliveryFee === null || !upiSelected;
+      iqButton.disabled = isSubmitting || !validOrder || (!customerSession && !customerSessionStorageUnavailable);
+      verifyPaymentButton.disabled = isSubmitting || !validOrder ||
+        (!customerSession && !customerSessionStorageUnavailable) || deliveryFee === null || !upiSelected;
     }
 
     const validOrder = lineItems.length > 0;
@@ -285,12 +362,12 @@
       });
       document.getElementById("subtotal").textContent = formatRupees(subtotal);
       customerPin.addEventListener("input", updateDelivery);
-      customerAddress.addEventListener("input", updateDelivery);
       document.getElementById("shipping-weight").textContent =
         "Approx. " + packWeightKg.toLocaleString("en-IN") + " kg total, including packaging.";
       updateDelivery();
-      generateTestQr();
-      if (!customerSession) document.getElementById("account-required-note").hidden = false;
+      if (!customerSession && !customerSessionStorageUnavailable) {
+        document.getElementById("account-required-note").hidden = false;
+      }
     } else {
       const empty = document.createElement("div");
       empty.className = "empty-order";
@@ -305,52 +382,6 @@
       submitButton.disabled = true;
     }
 
-    function generateTestQr() {
-      const svg = document.getElementById("test-qr");
-      const size = 21;
-      const reserved = Array.from({ length: size }, function () { return Array(size).fill(false); });
-      function finder(x, y) {
-        for (let row = -1; row <= 7; row++) {
-          for (let column = -1; column <= 7; column++) {
-            const px = x + column;
-            const py = y + row;
-            if (px < 0 || py < 0 || px >= size || py >= size) continue;
-            reserved[py][px] = true;
-            if (row >= 0 && row <= 6 && column >= 0 && column <= 6) {
-              const edge = row === 0 || row === 6 || column === 0 || column === 6;
-              const center = row >= 2 && row <= 4 && column >= 2 && column <= 4;
-              if (edge || center) {
-                const cell = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-                cell.setAttribute("x", String(px));
-                cell.setAttribute("y", String(py));
-                cell.setAttribute("width", "1");
-                cell.setAttribute("height", "1");
-                cell.setAttribute("fill", "#1F2937");
-                svg.appendChild(cell);
-              }
-            }
-          }
-        }
-      }
-      finder(0, 0);
-      finder(14, 0);
-      finder(0, 14);
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          if (reserved[y][x]) continue;
-          if ((x * 7 + y * 11 + x * y) % 3 !== 0) {
-            const cell = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-            cell.setAttribute("x", String(x));
-            cell.setAttribute("y", String(y));
-            cell.setAttribute("width", "1");
-            cell.setAttribute("height", "1");
-            cell.setAttribute("fill", "#1F2937");
-            svg.appendChild(cell);
-          }
-        }
-      }
-    }
-
     function applyCoupon() {
       const code = couponInput.value.trim().toUpperCase();
       const coupon = COUPONS[code];
@@ -363,7 +394,7 @@
         updateTotals();
         return;
       }
-      const dwarka = isDwarkaPin(customerPin.value) || isDwarkaAddress();
+      const dwarka = isDwarkaPin(customerPin.value);
       if (coupon.dwarkaOnly && !dwarka) {
         activeCoupon = null;
         couponDiscount = 0;
@@ -411,37 +442,34 @@
       try {
         const saved = localStorage.getItem(ORDER_STORAGE_KEY);
         const orders = saved ? JSON.parse(saved) : [];
-        return Array.isArray(orders) ? orders : [];
+        if (!Array.isArray(orders)) throw new Error("Local order backup is not an orders list.");
+        return orders;
       } catch (error) {
-        throw new Error("Could not read local order backup: " + error.message);
+        console.error("Could not read local order backup; continuing with an empty local backup.", error);
+        return [];
       }
     }
 
     function makeOrderId() {
-      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
-      return "pw-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+      const uniquePart = window.crypto && typeof window.crypto.randomUUID === "function"
+        ? window.crypto.randomUUID()
+        : Math.random().toString(36).slice(2, 10) + "-" + (++orderIdSequence);
+      return "PW-" + Date.now() + "-" + uniquePart;
     }
 
-    function setConfirmationError(message) {
-      const confirmation = document.getElementById("confirmation");
-      confirmation.textContent = message;
-      confirmation.hidden = false;
+    function canStartOrder() {
+      return !isSubmitting && validOrder &&
+        (Boolean(customerSession && customerSession.email) || customerSessionStorageUnavailable);
     }
 
-    async function placeOrder(testBypass) {
-      if (!validOrder || !customerSession || !customerSession.email) return;
-      updateDelivery();
-      if (deliveryFee === null) return;
-      if (!testBypass && !form.querySelector('input[name="paymentMethod"]:checked')) return;
-
-      const confirmation = document.getElementById("confirmation");
+    function createOrder(testBypass) {
       const name = document.getElementById("customer-name").value.trim();
       const phone = document.getElementById("customer-phone").value.trim();
       const pin = customerPin.value;
       const address = customerAddress.value.trim();
       const notes = document.getElementById("customer-notes").value.trim();
       const orderId = makeOrderId();
-      const order = {
+      return {
         orderId: orderId,
         orderTime: new Date().toISOString(),
         name: name,
@@ -458,7 +486,6 @@
         lineItems: lineItems,
         customerEmail: customerSession ? customerSession.email : "",
         customerId: customerSession ? customerSession.email : "",
-        customerName: name,
         subtotal: subtotal,
         couponCode: activeCoupon ? activeCoupon.code : "",
         discount: couponDiscount,
@@ -466,28 +493,27 @@
         deliveryFee: deliveryFee,
         total: Math.max(0, subtotal - couponDiscount) + deliveryFee,
         paymentMethod: testBypass ? "Test bypass" : "UPI",
-        status: ORDER_STATUSES[0],
+        status: testBypass ? ORDER_STATUSES[0] : "Pending Payment Check",
+        paymentStatus: testBypass ? "Test bypass" : "Pending Payment Check",
         eta: ""
       };
+    }
 
-      let orders;
-      try {
-        orders = readLocalOrders();
-      } catch (error) {
-        setConfirmationError(error.message + " The order was not submitted.");
-        return;
-      }
+    async function submitOrder(order, payment) {
+      const orders = readLocalOrders();
       orders.push(order);
+      let localOrderSaved = true;
       try {
         localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(orders));
       } catch (error) {
-        setConfirmationError("This browser could not save the order. Check available browser storage and try again.");
-        return;
+        localOrderSaved = false;
+        console.error("Could not save local order backup; continuing with webhook submission.", error);
       }
-      if (requestedCart) localStorage.removeItem("pureWashCart");
 
-      submitButton.disabled = true;
-      const confirmationParams = new URLSearchParams({ orderId: orderId });
+      const confirmationParams = new URLSearchParams({ orderId: order.orderId });
+      if (!localOrderSaved) confirmationParams.set("local", "failed");
+      if (payment === "pending") confirmationParams.set("payment", "pending");
+      else if (payment === "paid") confirmationParams.set("payment", "paid");
       try {
         await fetch(TEAM_WEBHOOK_URL, {
           method: "POST",
@@ -500,9 +526,133 @@
         console.error("Swaach Safaai webhook request failed; local order backup is retained.", error);
         confirmationParams.set("sync", "failed");
       }
-      if (testBypass) confirmationParams.set("test", "1");
+      if (requestedCart) {
+        try {
+          localStorage.removeItem("pureWashCart");
+        } catch (error) {
+          console.error("Could not clear the cart after order submission.", error);
+        }
+      }
+      if (payment === "test") confirmationParams.set("test", "1");
       if (activeCoupon) confirmationParams.set("coupon", activeCoupon.code);
       window.location.href = "confirmation.html?" + confirmationParams.toString();
+    }
+
+    async function placeOrder(testBypass) {
+      if (!canStartOrder()) return;
+      updateDelivery();
+      if (deliveryFee === null) return;
+      if (!testBypass && !form.querySelector('input[name="paymentMethod"]:checked')) return;
+
+      isSubmitting = true;
+      updateSubmitState();
+      const order = createOrder(testBypass);
+      if (testBypass) {
+        order.paymentStatus = "Test bypass";
+        await submitOrder(order, "test");
+        return;
+      }
+      openPaymentCheck(order);
+    }
+
+    function openPaymentCheck(order) {
+      currentPaymentOrder = order;
+      paymentFlowSettled = false;
+      paymentDeadline = Date.now() + PAYMENT_CHECK_DURATION_MS;
+      document.getElementById("payment-check-amount").textContent = formatRupees(order.total);
+      document.getElementById("payment-countdown").textContent = "02:00";
+      document.getElementById("payment-check-status").textContent =
+        "We’ll check again automatically every 6 seconds.";
+      paymentUtrInput.value = "";
+      try {
+        paymentCheckDialog.showModal();
+      } catch (error) {
+        console.error("Could not open the payment confirmation dialog; saving the order as pending.", error);
+        void settlePaymentOrder(order, false, "");
+        return;
+      }
+      updatePaymentCountdown();
+      paymentCountdownInterval = window.setInterval(updatePaymentCountdown, 250);
+      paymentCheckInterval = window.setInterval(checkPaymentStatus, PAYMENT_CHECK_INTERVAL_MS);
+      void checkPaymentStatus();
+    }
+
+    function updatePaymentCountdown() {
+      const remaining = Math.max(0, paymentDeadline - Date.now());
+      const seconds = Math.ceil(remaining / 1000);
+      const minutesText = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const secondsText = String(seconds % 60).padStart(2, "0");
+      document.getElementById("payment-countdown").textContent = minutesText + ":" + secondsText;
+      if (remaining === 0 && currentPaymentOrder && !paymentFlowSettled) {
+        void settlePaymentOrder(currentPaymentOrder, false, getEnteredUtr());
+      }
+    }
+
+    function getEnteredUtr() {
+      return paymentUtrInput.value.trim().slice(0, 100);
+    }
+
+    async function checkPaymentStatus() {
+      if (!currentPaymentOrder || paymentFlowSettled || paymentCheckInFlight) return;
+      paymentCheckInFlight = true;
+      checkPaymentNowButton.disabled = true;
+      document.getElementById("payment-check-status").textContent = "Checking payment status…";
+      const queryParams = new URLSearchParams({
+        action: "check_payment",
+        amount: String(currentPaymentOrder.total)
+      });
+      const enteredUtr = getEnteredUtr();
+      if (enteredUtr) queryParams.set("utr", enteredUtr);
+      const controller = new AbortController();
+      paymentCheckController = controller;
+      const requestTimeout = window.setTimeout(function () { controller.abort(); }, 5000);
+      try {
+        const response = await fetch(TEAM_WEBHOOK_URL + "?" + queryParams.toString(), {
+          method: "GET",
+          mode: "cors",
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error("Payment check returned HTTP " + response.status + ".");
+        const result = await response.json();
+        if (Date.now() >= paymentDeadline) {
+          await settlePaymentOrder(currentPaymentOrder, false, getEnteredUtr());
+          return;
+        }
+        if (result && result.paid === true) {
+          const returnedUtr = result.utr === undefined || result.utr === null
+            ? ""
+            : String(result.utr).trim().slice(0, 100);
+          await settlePaymentOrder(currentPaymentOrder, true, returnedUtr || enteredUtr);
+        } else {
+          document.getElementById("payment-check-status").textContent =
+            "Payment is not confirmed yet. We’ll keep checking automatically.";
+        }
+      } catch (error) {
+        if (!paymentFlowSettled) {
+          console.error("Could not check UPI payment status; automatic retries will continue.", error);
+          document.getElementById("payment-check-status").textContent =
+            "Payment status could not be reached. We’ll keep retrying and save your order if it remains unconfirmed.";
+        }
+      } finally {
+        window.clearTimeout(requestTimeout);
+        if (paymentCheckController === controller) paymentCheckController = null;
+        paymentCheckInFlight = false;
+        if (!paymentFlowSettled) checkPaymentNowButton.disabled = false;
+      }
+    }
+
+    async function settlePaymentOrder(order, paid, utr) {
+      if (paymentFlowSettled) return;
+      paymentFlowSettled = true;
+      if (paymentCheckInterval !== null) window.clearInterval(paymentCheckInterval);
+      if (paymentCountdownInterval !== null) window.clearInterval(paymentCountdownInterval);
+      if (paymentCheckController) paymentCheckController.abort();
+      if (paymentCheckDialog.open) paymentCheckDialog.close();
+      order.status = paid ? ORDER_STATUSES[0] : "Pending Payment Check";
+      order.paymentStatus = paid ? "Paid" : "Pending Payment Check";
+      if (utr) order.utr = utr;
+      await submitOrder(order, paid ? "paid" : "pending");
     }
 
     form.addEventListener("submit", async function (event) {
@@ -511,7 +661,24 @@
       await placeOrder(false);
     });
 
-    document.getElementById("iq-bypass").addEventListener("click", async function () {
+    verifyPaymentButton.addEventListener("click", async function () {
+      if (!form.reportValidity()) return;
+      await placeOrder(false);
+    });
+
+    checkPaymentNowButton.addEventListener("click", function () {
+      void checkPaymentStatus();
+    });
+
+    continuePendingButton.addEventListener("click", function () {
+      if (currentPaymentOrder) void settlePaymentOrder(currentPaymentOrder, false, getEnteredUtr());
+    });
+
+    paymentCheckDialog.addEventListener("cancel", function (event) {
+      event.preventDefault();
+    });
+
+    iqButton.addEventListener("click", async function () {
       if (!validOrder) return;
       const password = window.prompt("Enter the test bypass password:");
       if (password === null) return;
