@@ -26,7 +26,7 @@
       <p class="eyebrow"><span class="eyebrow-rule"></span> Almost there</p>
       <h1>Your order<span class="wordmark-period">.</span></h1>
       <p>Check your pack and delivery estimate, then add your contact details.</p>
-      <p id="account-required-note" class="account-required-note" hidden>Sign in before placing this order. <a href="index.html?login=1">Log in or create an account</a>.</p>
+      <p id="account-required-note" class="account-required-note" hidden>Sign in before placing this order. <button id="checkout-account-open" class="text-button" type="button">Log in or create an account</button></p>
     </div>
 
     <div class="checkout-layout">
@@ -106,6 +106,24 @@
     </div>
   </main>
 
+  <dialog id="checkout-account-dialog" class="site-dialog" aria-labelledby="checkout-account-title">
+    <button class="dialog-close" type="button" aria-label="Close">×</button>
+    <p class="eyebrow"><span class="eyebrow-rule"></span> Customer account</p>
+    <h2 id="checkout-account-title">Log in.</h2>
+    <form id="checkout-account-form" class="account-form">
+      <label id="checkout-account-name-label" for="checkout-account-name" hidden>Your name</label>
+      <input id="checkout-account-name" name="name" autocomplete="name" maxlength="100" placeholder="Your name" hidden>
+      <label for="checkout-account-email">Email address</label>
+      <input id="checkout-account-email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
+      <label for="checkout-account-password">Password</label>
+      <input id="checkout-account-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
+      <p id="checkout-account-message" class="dialog-message" role="status"></p>
+      <button id="checkout-account-submit" class="button button-primary" type="submit">Log in</button>
+      <button id="checkout-account-mode-toggle" class="text-button" type="button">New here? Create an account</button>
+    </form>
+    <p class="local-account-note">Use a unique password for this store. Do not reuse passwords for email, banking, or other sensitive accounts.</p>
+  </dialog>
+
   <dialog id="payment-check-dialog" class="site-dialog payment-check-dialog" aria-labelledby="payment-check-title">
     <p class="eyebrow"><span class="eyebrow-rule"></span> PAYMENT CHECK</p>
     <h2 id="payment-check-title">Confirming payment.</h2>
@@ -169,12 +187,15 @@
     const form = document.getElementById("checkout-form");
     const query = new URLSearchParams(window.location.search);
     let customerSession = null;
-    let customerSessionStorageUnavailable = false;
     try { customerSession = JSON.parse(sessionStorage.getItem("pureWashCustomerSession") || "null"); }
     catch (error) {
-      customerSessionStorageUnavailable = true;
       console.error("Could not read customer session.", error);
     }
+    if (!customerSession || !customerSession.email) customerSession = null;
+    const checkoutAccountDialog = document.getElementById("checkout-account-dialog");
+    const checkoutAccountForm = document.getElementById("checkout-account-form");
+    let checkoutAccountMode = "login";
+    let isSubmittingAccount = false;
     const requestedCart = query.get("cart") === "1";
     let lineItems = [];
     if (requestedCart) {
@@ -332,10 +353,11 @@
 
     function updateSubmitState() {
       const upiSelected = form.querySelector('input[name="paymentMethod"]:checked');
-      submitButton.disabled = isSubmitting || !validOrder || (!customerSession && !customerSessionStorageUnavailable) || deliveryFee === null || !upiSelected;
-      iqButton.disabled = isSubmitting || !validOrder || (!customerSession && !customerSessionStorageUnavailable);
+      const signedIn = Boolean(customerSession && customerSession.email);
+      submitButton.disabled = isSubmitting || !validOrder || !signedIn || deliveryFee === null || !upiSelected;
+      iqButton.disabled = isSubmitting || !validOrder || !signedIn;
       verifyPaymentButton.disabled = isSubmitting || !validOrder ||
-        (!customerSession && !customerSessionStorageUnavailable) || deliveryFee === null || !upiSelected;
+        !signedIn || deliveryFee === null || !upiSelected;
     }
 
     const validOrder = lineItems.length > 0;
@@ -365,7 +387,7 @@
       document.getElementById("shipping-weight").textContent =
         "Approx. " + packWeightKg.toLocaleString("en-IN") + " kg total, including packaging.";
       updateDelivery();
-      if (!customerSession && !customerSessionStorageUnavailable) {
+      if (!customerSession) {
         document.getElementById("account-required-note").hidden = false;
       }
     } else {
@@ -457,9 +479,115 @@
       return "PW-" + Date.now() + "-" + uniquePart;
     }
 
+    async function passwordDigest(password, salt) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("Secure password hashing is unavailable. Open this site over HTTPS.");
+      }
+      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({
+        name: "PBKDF2",
+        salt: Uint8Array.from(atob(salt), function (char) { return char.charCodeAt(0); }),
+        iterations: 120000,
+        hash: "SHA-256"
+      }, key, 256);
+      return btoa(String.fromCharCode.apply(null, new Uint8Array(bits)));
+    }
+
+    function customerPasswordSalt(email) {
+      return btoa(String.fromCharCode.apply(null, new TextEncoder().encode("SwaachSafai:" + email)));
+    }
+
+    function setCheckoutAccountMode(mode) {
+      checkoutAccountMode = mode;
+      const signingUp = mode === "signup";
+      document.getElementById("checkout-account-name").hidden = !signingUp;
+      document.getElementById("checkout-account-name-label").hidden = !signingUp;
+      document.getElementById("checkout-account-name").required = signingUp;
+      document.getElementById("checkout-account-password").autocomplete = signingUp ? "new-password" : "current-password";
+      document.getElementById("checkout-account-title").textContent = signingUp ? "Create your account." : "Log in.";
+      document.getElementById("checkout-account-submit").textContent = signingUp ? "Create account" : "Log in";
+      document.getElementById("checkout-account-mode-toggle").textContent =
+        signingUp ? "Already have an account? Log in" : "New here? Create an account";
+      document.getElementById("checkout-account-message").textContent = "";
+    }
+
+    async function requestCustomerAuth(action, account) {
+      const response = await fetch(TEAM_WEBHOOK_URL, {
+        method: "POST",
+        mode: "cors",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify(Object.assign({ action: action }, account))
+      });
+      let result;
+      try {
+        result = await response.json();
+      } catch (error) {
+        throw new Error("The account service returned an unreadable response.");
+      }
+      if (!response.ok || !result || (result.success !== true && result.ok !== true)) {
+        throw new Error(result && (result.message || result.error) || "The account service could not complete this request.");
+      }
+      return result;
+    }
+
+    document.getElementById("checkout-account-open").addEventListener("click", function () {
+      setCheckoutAccountMode("login");
+      checkoutAccountForm.reset();
+      checkoutAccountDialog.showModal();
+    });
+    document.getElementById("checkout-account-mode-toggle").addEventListener("click", function () {
+      setCheckoutAccountMode(checkoutAccountMode === "login" ? "signup" : "login");
+    });
+    checkoutAccountDialog.querySelector(".dialog-close").addEventListener("click", function () {
+      checkoutAccountDialog.close();
+    });
+    checkoutAccountForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (isSubmittingAccount || !checkoutAccountForm.reportValidity()) return;
+      isSubmittingAccount = true;
+      const submit = document.getElementById("checkout-account-submit");
+      const message = document.getElementById("checkout-account-message");
+      submit.disabled = true;
+      message.textContent = checkoutAccountMode === "signup" ? "Creating account…" : "Checking account…";
+      const email = checkoutAccountForm.elements.email.value.trim().toLowerCase();
+      const name = checkoutAccountForm.elements.name.value.trim();
+      try {
+        const salt = customerPasswordSalt(email);
+        const result = await requestCustomerAuth(checkoutAccountMode === "signup" ? "register_user" : "login_user", {
+          email: email,
+          name: name,
+          salt: salt,
+          passwordHash: await passwordDigest(checkoutAccountForm.elements.password.value, salt),
+          hashAlgorithm: "PBKDF2-SHA-256",
+          iterations: 120000
+        });
+        const user = result.user && typeof result.user === "object" ? result.user : {};
+        const authenticatedEmail = String(user.email || result.email || email).trim().toLowerCase();
+        if (authenticatedEmail !== email) throw new Error("The account service returned a different email address.");
+        customerSession = {
+          email: authenticatedEmail,
+          name: String(user.name || result.name || name || email),
+          token: String(result.token || user.token || "")
+        };
+        try {
+          sessionStorage.setItem("pureWashCustomerSession", JSON.stringify(customerSession));
+        } catch (error) {
+          customerSession = null;
+          throw new Error("Account verified, but this browser could not save the session. Check browser storage and log in again.");
+        }
+        document.getElementById("account-required-note").hidden = true;
+        updateSubmitState();
+        checkoutAccountDialog.close();
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        isSubmittingAccount = false;
+        submit.disabled = false;
+      }
+    });
+
     function canStartOrder() {
-      return !isSubmitting && validOrder &&
-        (Boolean(customerSession && customerSession.email) || customerSessionStorageUnavailable);
+      return !isSubmitting && validOrder && Boolean(customerSession && customerSession.email);
     }
 
     function createOrder(testBypass) {

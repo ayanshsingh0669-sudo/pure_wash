@@ -288,7 +288,7 @@
       <button id="account-submit" class="button button-primary" type="submit">Log in</button>
       <button id="account-mode-toggle" class="text-button" type="button">New here? Create an account</button>
     </form>
-    <p class="local-account-note" data-i18n="localAccountNote">Demo accounts and order history are stored only in this browser. Use a secure backend before collecting real customer data.</p>
+    <p class="local-account-note" data-i18n="localAccountNote">Use a unique password for this store. Do not reuse passwords for email, banking, or other sensitive accounts.</p>
   </dialog>
 
   <dialog id="cart-dialog" class="site-dialog cart-dialog" aria-labelledby="cart-dialog-title">
@@ -307,7 +307,6 @@
   <script>
     const TEAM_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzC3H9Nqm0U10iyLNlPoiwnQH8aIIL_3zTkah_tq0vbrpFvFVVvmo902kxe58OgvtxvfA/exec";
     const ORDER_STORAGE_KEY = "pureWashTeamOrders";
-    const CUSTOMER_STORAGE_KEY = "pureWashCustomerAccounts";
     const CUSTOMER_SESSION_KEY = "pureWashCustomerSession";
     const CART_STORAGE_KEY = "pureWashCart";
     const REVIEW_STORAGE_KEY = "pureWashReviews";
@@ -336,12 +335,12 @@
         quantityLabel: "Qty", liquidCategory: "LIQUID DETERGENT", megaCategory: "MEGA VALUE OFFER", penCategory: "BUNDLE OFFER",
         heroEyebrow: "A little goes a long way", shopEyebrow: "Shop the essentials", comparisonEyebrow: "A straightforward choice",
         ordersEyebrow: "Your order summary", aboutEyebrow: "A NOTE FROM SWAACH SAFAAI", nameLabel: "Your name", emailLabel: "Email address",
-        passwordLabel: "Password", localAccountNote: "Demo accounts and order history are stored only in this browser. Use a secure backend before collecting real customer data.",
+        passwordLabel: "Password", localAccountNote: "Use a unique password for this store. Do not reuse passwords for email, banking, or other sensitive accounts.",
         cartTitle: "Your cart.", cartEmpty: "Your cart is empty. Choose a pack to get started.", cartContinue: "Continue shopping",
         cartCheckout: "View cart & checkout", loginTitle: "Log in.", signupTitle: "Create your account.",
         loginButton: "Log in", signupButton: "Create account", loginToggle: "New here? Create an account",
         signupToggle: "Already have an account? Log in", headerLogin: "Log in", headerLogout: "Log out",
-        accountPrompt: "Log in to see your own order history on this device.",
+        accountPrompt: "Log in to see orders belonging to your account.",
         accountReviewPrompt: "Log in to submit a review for team approval."
       },
       hi: {
@@ -367,12 +366,12 @@
         quantityLabel: "मात्रा", liquidCategory: "लिक्विड डिटर्जेंट", megaCategory: "मेगा वैल्यू ऑफ़र", penCategory: "बंडल ऑफ़र",
         heroEyebrow: "थोड़े से ही काफ़ी", shopEyebrow: "ज़रूरी चीज़ें खरीदें", comparisonEyebrow: "सीधी और साफ़ बात",
         ordersEyebrow: "आपके ऑर्डर का सारांश", aboutEyebrow: "SWAACH SAFAAI की ओर से", nameLabel: "आपका नाम", emailLabel: "ईमेल पता",
-        passwordLabel: "पासवर्ड", localAccountNote: "डेमो अकाउंट और ऑर्डर इतिहास केवल इसी ब्राउज़र में सेव होते हैं। असली ग्राहक डेटा के लिए सुरक्षित बैकएंड का उपयोग करें।",
+        passwordLabel: "पासवर्ड", localAccountNote: "इस स्टोर के लिए अलग पासवर्ड रखें। ईमेल, बैंकिंग या अन्य संवेदनशील खातों का पासवर्ड दोबारा इस्तेमाल न करें।",
         cartTitle: "आपका कार्ट।", cartEmpty: "आपका कार्ट खाली है। शुरू करने के लिए पैक चुनें।", cartContinue: "खरीदारी जारी रखें",
         cartCheckout: "कार्ट देखें और चेकआउट करें", loginTitle: "लॉग इन करें।", signupTitle: "अपना अकाउंट बनाएँ।",
         loginButton: "लॉग इन", signupButton: "अकाउंट बनाएँ", loginToggle: "नए हैं? अकाउंट बनाएँ",
         signupToggle: "पहले से अकाउंट है? लॉग इन करें", headerLogin: "लॉग इन", headerLogout: "लॉग आउट",
-        accountPrompt: "अपने ऑर्डर देखने के लिए इस डिवाइस पर लॉग इन करें।",
+        accountPrompt: "अपने अकाउंट के ऑर्डर देखने के लिए लॉग इन करें।",
         accountReviewPrompt: "टीम की जाँच के लिए समीक्षा भेजने हेतु लॉग इन करें।"
       }
     };
@@ -388,6 +387,7 @@
     let isSubmittingReview = false;
     let customerSessionCache = null;
     let reviewSubmissionSequence = 0;
+    let customerOrdersRequestSequence = 0;
 
     document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -573,6 +573,30 @@
       return btoa(String.fromCharCode.apply(null, new Uint8Array(bits)));
     }
 
+    function customerPasswordSalt(email) {
+      const bytes = new TextEncoder().encode("SwaachSafai:" + email);
+      return btoa(String.fromCharCode.apply(null, bytes));
+    }
+
+    async function customerAuthRequest(action, account) {
+      const response = await fetch(TEAM_WEBHOOK_URL, {
+        method: "POST",
+        mode: "cors",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify(Object.assign({ action: action }, account))
+      });
+      let result;
+      try {
+        result = await response.json();
+      } catch (error) {
+        throw new Error("The account service returned an unreadable response.");
+      }
+      if (!response.ok || !result || (result.success !== true && result.ok !== true)) {
+        throw new Error(result && (result.message || result.error) || "The account service could not complete this request.");
+      }
+      return result;
+    }
+
     document.getElementById("account-mode-toggle").addEventListener("click", function () {
       setAccountMode(accountMode === "login" ? "signup" : "login");
     });
@@ -585,6 +609,7 @@
           removeStorage("sessionStorage", CUSTOMER_SESSION_KEY);
           customerSessionCache = null;
           refreshCustomerAccount();
+          renderCustomerOrders([]);
           loadCustomerOrders();
         }
       } else {
@@ -596,6 +621,7 @@
         removeStorage("sessionStorage", CUSTOMER_SESSION_KEY);
         customerSessionCache = null;
         refreshCustomerAccount();
+        renderCustomerOrders([]);
         loadCustomerOrders();
       } else openAccount();
     });
@@ -607,32 +633,35 @@
       const message = document.getElementById("account-message");
       const submit = document.getElementById("account-submit");
       submit.disabled = true;
-      message.textContent = "Checking account…";
+      message.textContent = accountMode === "signup" ? "Creating account…" : "Checking account…";
       try {
-        const saved = JSON.parse(readStorage("localStorage", CUSTOMER_STORAGE_KEY, "[]"));
-        if (!Array.isArray(saved)) throw new Error("Saved customer accounts are invalid.");
-        const existing = saved.find(function (user) { return user.email === email; });
-        if (accountMode === "signup") {
-          if (existing) throw new Error("An account already exists for this email. Please log in.");
-          const saltBytes = crypto.getRandomValues(new Uint8Array(16));
-          const salt = btoa(String.fromCharCode.apply(null, saltBytes));
-          const name = accountForm.elements.name.value.trim();
-          saved.push({ email: email, name: name, salt: salt, passwordHash: await passwordDigest(password, salt) });
-          if (!writeStorage("localStorage", CUSTOMER_STORAGE_KEY, JSON.stringify(saved))) {
-            throw new Error("Could not save your account in browser storage.");
-          }
-          customerSessionCache = { email: email, name: name };
-          if (!writeStorage("sessionStorage", CUSTOMER_SESSION_KEY, JSON.stringify(customerSessionCache))) {
-            throw new Error("Could not save your login session in browser storage.");
-          }
-        } else {
-          if (!existing || await passwordDigest(password, existing.salt) !== existing.passwordHash) {
-            throw new Error("Email or password is incorrect.");
-          }
-          customerSessionCache = { email: existing.email, name: existing.name };
-          if (!writeStorage("sessionStorage", CUSTOMER_SESSION_KEY, JSON.stringify(customerSessionCache))) {
-            throw new Error("Could not save your login session in browser storage.");
-          }
+        const salt = customerPasswordSalt(email);
+        const passwordHash = await passwordDigest(password, salt);
+        const signingUp = accountMode === "signup";
+        const accountName = signingUp ? accountForm.elements.name.value.trim() : "";
+        const result = await customerAuthRequest(signingUp ? "register_user" : "login_user", {
+          email: email,
+          name: accountName,
+          salt: salt,
+          passwordHash: passwordHash,
+          hashAlgorithm: "PBKDF2-SHA-256",
+          iterations: 120000
+        });
+        const user = result.user && typeof result.user === "object" ? result.user : {};
+        const previousEmail = currentCustomer() && currentCustomer().email;
+        const authenticatedEmail = String(user.email || result.email || email).trim().toLowerCase();
+        if (authenticatedEmail !== email) throw new Error("The account service returned a different email address.");
+        customerSessionCache = {
+          email: authenticatedEmail,
+          name: String(user.name || result.name || accountName || email),
+          token: String(result.token || user.token || "")
+        };
+        if (!writeStorage("sessionStorage", CUSTOMER_SESSION_KEY, JSON.stringify(customerSessionCache))) {
+          customerSessionCache = null;
+          throw new Error("The account is verified, but this browser could not save your session. Check browser storage and log in again.");
+        }
+        if (previousEmail && previousEmail.toLowerCase() !== customerSessionCache.email) {
+          renderCustomerOrders([]);
         }
         accountDialog.close();
         refreshCustomerAccount();
@@ -659,8 +688,8 @@
         accountButton.textContent = words.headerLogout;
         summaryButton.textContent = words.headerLogout;
         status.textContent = document.documentElement.lang === "hi"
-          ? customer.name + " (" + customer.email + ") के रूप में लॉग इन हैं। इस ब्राउज़र में ऑर्डर ईमेल के आधार पर दिखते हैं; यह डेमो सर्वर-साइड पहुँच नियंत्रण लागू नहीं करता।"
-          : "Signed in as " + customer.name + " (" + customer.email + "). Orders are filtered to this email in this browser; this static demo does not enforce server-side access control.";
+          ? customer.name + " (" + customer.email + ") के रूप में लॉग इन हैं। यहाँ इसी ईमेल के ऑर्डर दिखेंगे।"
+          : "Signed in as " + customer.name + " (" + customer.email + "). Orders shown here belong to this email.";
         document.getElementById("review-account-note").textContent = (document.documentElement.lang === "hi" ? customer.name + " के रूप में लॉग इन हैं। समीक्षाएँ टीम की मंज़ूरी तक रोकी जाएँगी।" : "Signed in as " + customer.name + ". Reviews are held for team approval.");
         document.getElementById("review-submit").disabled = false;
       } else {
@@ -776,7 +805,9 @@
     }
 
     async function loadCustomerOrders() {
+      const requestId = ++customerOrdersRequestSequence;
       let customer = currentCustomer();
+      const customerEmail = customer && String(customer.email).toLowerCase();
       let ownOrders = [];
       function belongsToCustomer(order) {
         if (!order || typeof order !== "object") return false;
@@ -799,8 +830,12 @@
       try {
         const response = await fetch(TEAM_WEBHOOK_URL, { cache: "no-store" });
         if (!response.ok) throw new Error("Shared order service returned HTTP " + response.status + ".");
+        if (requestId !== customerOrdersRequestSequence ||
+            !currentCustomer() || String(currentCustomer().email).toLowerCase() !== customerEmail) return;
         const remoteOrders = parseRemoteRows(await response.json(), "orders")
           .filter(belongsToCustomer).map(normalizeCustomerOrder);
+        if (requestId !== customerOrdersRequestSequence ||
+            !currentCustomer() || String(currentCustomer().email).toLowerCase() !== customerEmail) return;
         const allLocalOrders = readLocalOrders();
         remoteOrders.forEach(function (remoteOrder) {
           const remoteId = orderField(remoteOrder, ["orderId", "id"]);
@@ -826,9 +861,14 @@
         renderCustomerOrders(ownOrders);
         customerOrdersStatus.textContent = "Showing " + ownOrders.length + " order" + (ownOrders.length === 1 ? "" : "s") + " for " + customer.email + ".";
       } catch (error) {
+        if (requestId !== customerOrdersRequestSequence ||
+            !currentCustomer() || String(currentCustomer().email).toLowerCase() !== customerEmail) return;
         customerOrdersStatus.textContent = ownOrders.length ? "Showing your device orders. Shared tracking is unavailable right now." : "No shared orders were available for this account.";
       } finally {
-        refreshCustomerOrders.disabled = false;
+        if (requestId === customerOrdersRequestSequence &&
+            currentCustomer() && String(currentCustomer().email).toLowerCase() === customerEmail) {
+          refreshCustomerOrders.disabled = false;
+        }
       }
     }
 
