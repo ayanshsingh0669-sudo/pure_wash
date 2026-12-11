@@ -164,7 +164,7 @@
       "Order Arrived",
       "Completed / Delivered"
     ];
-    const PACK_PRICES = {
+    const DEFAULT_PACK_PRICES = {
       "500 ml": 57,
       "850 ml": 93,
       "1 Litre": 110,
@@ -172,6 +172,20 @@
       "850 ml + 850 ml — Mega Value Offer": 165,
       "2 Litre + 2 liter + 1 Free Pen": 210
     };
+    const STORE_CONFIG_KEY = "pureWashStoreConfig";
+    let activePackPrices = Object.assign({}, DEFAULT_PACK_PRICES);
+    try {
+      const savedConfig = JSON.parse(localStorage.getItem(STORE_CONFIG_KEY) || "null");
+      if (savedConfig && savedConfig.prices) {
+        Object.keys(DEFAULT_PACK_PRICES).forEach(function (product) {
+          const price = Number(savedConfig.prices[product]);
+          if (Number.isInteger(price) && price > 0) activePackPrices[product] = price;
+        });
+      }
+    } catch (error) {
+      console.error("Could not read local pack prices; using defaults.", error);
+    }
+    let pricingReady = false;
     const PACK_WEIGHTS_KG = {
       "500 ml": 0.5,
       "850 ml": 0.85,
@@ -203,11 +217,13 @@
         const cart = JSON.parse(localStorage.getItem("pureWashCart") || "[]");
         if (Array.isArray(cart) && cart.length > 0) {
           const validCart = cart.every(function (item) {
-            return item && Object.prototype.hasOwnProperty.call(PACK_PRICES, item.pack) &&
-              item.unitPrice === PACK_PRICES[item.pack] && item.weightKg === PACK_WEIGHTS_KG[item.pack] &&
+            return item && Object.prototype.hasOwnProperty.call(DEFAULT_PACK_PRICES, item.pack) &&
+              item.weightKg === PACK_WEIGHTS_KG[item.pack] &&
               Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 99;
           });
-          if (validCart) lineItems = cart;
+          if (validCart) lineItems = cart.map(function (item) {
+            return Object.assign({}, item, { unitPrice: activePackPrices[item.pack] });
+          });
           else console.error("Checkout cart contains invalid products or quantities; refusing partial checkout.");
         }
       } catch (error) {
@@ -218,16 +234,16 @@
       const quantity = Number(query.get("quantity"));
       const unitPrice = Number(query.get("unitPrice"));
       const weightKg = Number(query.get("weightKg"));
-      if (typeof pack === "string" && Object.prototype.hasOwnProperty.call(PACK_PRICES, pack) &&
-          unitPrice === PACK_PRICES[pack] && weightKg === PACK_WEIGHTS_KG[pack] &&
+      if (typeof pack === "string" && Object.prototype.hasOwnProperty.call(DEFAULT_PACK_PRICES, pack) &&
+          weightKg === PACK_WEIGHTS_KG[pack] &&
           Number.isInteger(quantity) && quantity >= 1 && quantity <= 99) {
-        lineItems = [{ pack: pack, unitPrice: unitPrice, weightKg: weightKg, quantity: quantity }];
+        lineItems = [{ pack: pack, unitPrice: activePackPrices[pack], weightKg: weightKg, quantity: quantity }];
       }
     }
-    const pack = lineItems.map(function (item) { return item.pack; }).join(", ");
-    const quantity = lineItems.reduce(function (total, item) { return total + item.quantity; }, 0);
-    const unitPrice = lineItems.length === 1 ? lineItems[0].unitPrice : 0;
-    const packWeightKg = lineItems.reduce(function (total, item) { return total + item.weightKg * item.quantity; }, 0);
+    let pack = lineItems.map(function (item) { return item.pack; }).join(", ");
+    let quantity = lineItems.reduce(function (total, item) { return total + item.quantity; }, 0);
+    let unitPrice = lineItems.length === 1 ? lineItems[0].unitPrice : 0;
+    let packWeightKg = lineItems.reduce(function (total, item) { return total + item.weightKg * item.quantity; }, 0);
     const orderContent = document.getElementById("order-content");
     const submitButton = form.querySelector('button[type="submit"]');
     const iqButton = document.getElementById("iq-bypass");
@@ -260,6 +276,11 @@
         minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
         maximumFractionDigits: 2
       });
+    }
+
+    function clampQuantity(value) {
+      const quantity = Number(value);
+      return Number.isFinite(quantity) ? Math.max(1, Math.min(99, Math.floor(quantity))) : 1;
     }
 
     function isDwarkaPin(pin) {
@@ -354,55 +375,162 @@
     function updateSubmitState() {
       const upiSelected = form.querySelector('input[name="paymentMethod"]:checked');
       const signedIn = Boolean(customerSession && customerSession.email);
-      submitButton.disabled = isSubmitting || !validOrder || !signedIn || deliveryFee === null || !upiSelected;
-      iqButton.disabled = isSubmitting || !validOrder || !signedIn;
+      submitButton.disabled = isSubmitting || !pricingReady || !validOrder || !signedIn || deliveryFee === null || !upiSelected;
+      iqButton.disabled = isSubmitting || !pricingReady || !validOrder || !signedIn;
       verifyPaymentButton.disabled = isSubmitting || !validOrder ||
-        !signedIn || deliveryFee === null || !upiSelected;
+        !pricingReady || !signedIn || deliveryFee === null || !upiSelected;
     }
 
-    const validOrder = lineItems.length > 0;
-    const subtotal = lineItems.reduce(function (total, item) { return total + item.unitPrice * item.quantity; }, 0);
+    let validOrder = lineItems.length > 0;
+    let subtotal = lineItems.reduce(function (total, item) { return total + activePackPrices[item.pack] * item.quantity; }, 0);
 
-    if (validOrder) {
-      lineItems.forEach(function (item) {
-        const line = document.createElement("div");
-        line.className = "order-line";
-        const productDetails = document.createElement("div");
-        productDetails.className = "order-product";
-        const productName = document.createElement("strong");
-        productName.textContent = "Liquid Detergent";
-        const productOption = document.createElement("span");
-        productOption.textContent = item.pack + " · Qty " + item.quantity + " · " + formatRupees(item.unitPrice) + " each";
-        const originalPrice = document.createElement("del");
-        originalPrice.textContent = formatRupees(item.unitPrice + 20);
-        productDetails.append(productName, productOption, originalPrice);
-        const lineTotal = document.createElement("strong");
-        lineTotal.className = "order-total";
-        lineTotal.textContent = formatRupees(item.unitPrice * item.quantity);
-        line.append(productDetails, lineTotal);
-        orderContent.appendChild(line);
+    function renderOrderContents() {
+      orderContent.replaceChildren();
+      validOrder = lineItems.length > 0 && lineItems.every(function (item) {
+        return Object.prototype.hasOwnProperty.call(activePackPrices, item.pack) &&
+          Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 99;
       });
-      document.getElementById("subtotal").textContent = formatRupees(subtotal);
-      customerPin.addEventListener("input", updateDelivery);
-      document.getElementById("shipping-weight").textContent =
-        "Approx. " + packWeightKg.toLocaleString("en-IN") + " kg total, including packaging.";
-      updateDelivery();
-      if (!customerSession) {
-        document.getElementById("account-required-note").hidden = false;
+      pack = lineItems.map(function (item) { return item.pack; }).join(", ");
+      quantity = lineItems.reduce(function (total, item) { return total + item.quantity; }, 0);
+      unitPrice = lineItems.length === 1 ? activePackPrices[lineItems[0].pack] : 0;
+      packWeightKg = lineItems.reduce(function (total, item) { return total + item.weightKg * item.quantity; }, 0);
+      subtotal = validOrder ? lineItems.reduce(function (total, item) {
+        return total + activePackPrices[item.pack] * item.quantity;
+      }, 0) : 0;
+      if (validOrder) {
+        lineItems.forEach(function (item, index) {
+          const line = document.createElement("div");
+          line.className = "order-line";
+          const productDetails = document.createElement("div");
+          productDetails.className = "order-product";
+          const productName = document.createElement("strong");
+          productName.textContent = "Liquid Detergent";
+          const productOption = document.createElement("span");
+          productOption.textContent = item.pack + " · Qty " + item.quantity + " · " + formatRupees(activePackPrices[item.pack]) + " each";
+          const originalPrice = document.createElement("del");
+          originalPrice.textContent = formatRupees(activePackPrices[item.pack] + 20);
+          productDetails.append(productName, productOption, originalPrice);
+          const stepper = document.createElement("span");
+          stepper.className = "quantity-stepper checkout-quantity-stepper";
+          stepper.style.cssText = "display:inline-flex;align-items:center;gap:5px;margin:6px 0";
+          const minus = document.createElement("button");
+          minus.type = "button";
+          minus.className = "quantity-minus";
+          minus.textContent = "−";
+          minus.setAttribute("aria-label", "Decrease " + item.pack + " quantity");
+          minus.style.cssText = "width:30px;height:32px;padding:0;border:1px solid #deddd8;background:#fff;color:#1f2937;font-size:16px;cursor:pointer";
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = "1";
+          input.max = "99";
+          input.value = String(item.quantity);
+          input.inputMode = "numeric";
+          input.setAttribute("aria-label", item.pack + " quantity");
+          input.style.cssText = "width:42px;text-align:center";
+          const plus = document.createElement("button");
+          plus.type = "button";
+          plus.className = "quantity-plus";
+          plus.textContent = "+";
+          plus.setAttribute("aria-label", "Increase " + item.pack + " quantity");
+          plus.style.cssText = "width:30px;height:32px;padding:0;border:1px solid #deddd8;background:#fff;color:#1f2937;font-size:16px;cursor:pointer";
+          function setQuantity(value, redraw) {
+            lineItems[index].quantity = clampQuantity(value);
+            if (!redraw) {
+              input.value = String(lineItems[index].quantity);
+              quantity = lineItems.reduce(function (total, lineItem) { return total + lineItem.quantity; }, 0);
+              packWeightKg = lineItems.reduce(function (total, lineItem) {
+                return total + lineItem.weightKg * lineItem.quantity;
+              }, 0);
+              subtotal = lineItems.reduce(function (total, lineItem) {
+                return total + activePackPrices[lineItem.pack] * lineItem.quantity;
+              }, 0);
+              productOption.textContent = item.pack + " · Qty " + item.quantity + " · " +
+                formatRupees(activePackPrices[item.pack]) + " each";
+              lineTotal.textContent = formatRupees(activePackPrices[item.pack] * item.quantity);
+              document.getElementById("subtotal").textContent = formatRupees(subtotal);
+              updateDelivery();
+              return;
+            }
+            if (requestedCart) {
+              try {
+                localStorage.setItem("pureWashCart", JSON.stringify(lineItems));
+              } catch (error) {
+                console.error("Could not save edited checkout quantities to the cart.", error);
+              }
+            }
+            renderOrderContents();
+            updateDelivery();
+          }
+          minus.addEventListener("click", function () { setQuantity(item.quantity - 1, true); });
+          plus.addEventListener("click", function () { setQuantity(item.quantity + 1, true); });
+          input.addEventListener("input", function () {
+            if (input.value !== "") setQuantity(input.value, false);
+          });
+          input.addEventListener("change", function () { setQuantity(input.value, true); });
+          stepper.append(minus, input, plus);
+          const lineTotal = document.createElement("strong");
+          lineTotal.className = "order-total";
+          lineTotal.textContent = formatRupees(activePackPrices[item.pack] * item.quantity);
+          line.append(productDetails, stepper, lineTotal);
+          orderContent.appendChild(line);
+        });
+        document.getElementById("subtotal").textContent = formatRupees(subtotal);
+        document.getElementById("shipping-weight").textContent =
+          "Approx. " + packWeightKg.toLocaleString("en-IN") + " kg total, including packaging.";
+      } else {
+        const empty = document.createElement("div");
+        empty.className = "empty-order";
+        const emptyTitle = document.createElement("strong");
+        emptyTitle.textContent = "Choose a detergent pack to get started.";
+        const shopLink = document.createElement("a");
+        shopLink.href = "index.html#shop";
+        shopLink.className = "button button-primary";
+        shopLink.textContent = "Browse packs";
+        empty.append(emptyTitle, shopLink);
+        orderContent.appendChild(empty);
       }
-    } else {
-      const empty = document.createElement("div");
-      empty.className = "empty-order";
-      const emptyTitle = document.createElement("strong");
-      emptyTitle.textContent = "Choose a detergent pack to get started.";
-      const shopLink = document.createElement("a");
-      shopLink.href = "index.html#shop";
-      shopLink.className = "button button-primary";
-      shopLink.textContent = "Browse packs";
-      empty.append(emptyTitle, shopLink);
-      orderContent.appendChild(empty);
-      submitButton.disabled = true;
+      updateSubmitState();
     }
+
+    async function loadActivePackPrices() {
+      try {
+        const response = await fetch(TEAM_WEBHOOK_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("Shared store configuration returned HTTP " + response.status + ".");
+        const payload = await response.json();
+        if (payload && payload.config && payload.config.prices) {
+          Object.keys(DEFAULT_PACK_PRICES).forEach(function (product) {
+            const price = Number(payload.config.prices[product]);
+            if (Number.isInteger(price) && price > 0) activePackPrices[product] = price;
+          });
+          try {
+            localStorage.setItem(STORE_CONFIG_KEY, JSON.stringify({
+              prices: activePackPrices,
+              images: payload.config.images && typeof payload.config.images === "object" ? payload.config.images : {}
+            }));
+          } catch (error) {
+            console.error("Could not cache shared pack prices locally.", error);
+          }
+        }
+      } catch (error) {
+        console.error("Could not load shared pack prices; using saved/default prices.", error);
+      } finally {
+        lineItems.forEach(function (item) { item.unitPrice = activePackPrices[item.pack]; });
+        pricingReady = true;
+        renderOrderContents();
+        if (activeCoupon) {
+          const coupon = COUPONS[activeCoupon.code];
+          couponDiscount = Math.min(subtotal, coupon.type === "percent"
+            ? Math.round(subtotal * coupon.value / 100)
+            : coupon.value);
+        }
+        updateDelivery();
+      }
+    }
+
+    customerPin.addEventListener("input", updateDelivery);
+    customerAddress.addEventListener("input", updateDelivery);
+    renderOrderContents();
+    loadActivePackPrices();
 
     function applyCoupon() {
       const code = couponInput.value.trim().toUpperCase();
@@ -627,6 +755,29 @@
       };
     }
 
+    function validateOrderForSubmission(testBypass) {
+      if (!pricingReady || !validOrder || !form.reportValidity()) return false;
+      const name = document.getElementById("customer-name").value.trim();
+      const phone = document.getElementById("customer-phone").value.trim();
+      const pin = customerPin.value;
+      const address = customerAddress.value.trim();
+      if (!name || !phone || !/^[0-9]{6}$/.test(pin) || !address ||
+          lineItems.some(function (item) {
+            return !Object.prototype.hasOwnProperty.call(activePackPrices, item.pack) ||
+              !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99;
+          })) return false;
+      lineItems.forEach(function (item) { item.unitPrice = activePackPrices[item.pack]; });
+      pack = lineItems.map(function (item) { return item.pack; }).join(", ");
+      quantity = lineItems.reduce(function (total, item) { return total + item.quantity; }, 0);
+      subtotal = lineItems.reduce(function (total, item) {
+        return total + activePackPrices[item.pack] * item.quantity;
+      }, 0);
+      updateDelivery();
+      const total = Math.max(0, subtotal - couponDiscount) + deliveryFee;
+      return deliveryFee !== null && Number.isFinite(total) && total > 0 &&
+        (testBypass || Boolean(form.querySelector('input[name="paymentMethod"]:checked')));
+    }
+
     async function submitOrder(order, payment) {
       const orders = readLocalOrders();
       orders.push(order);
@@ -668,9 +819,7 @@
 
     async function placeOrder(testBypass) {
       if (!canStartOrder()) return;
-      updateDelivery();
-      if (deliveryFee === null) return;
-      if (!testBypass && !form.querySelector('input[name="paymentMethod"]:checked')) return;
+      if (!validateOrderForSubmission(testBypass)) return;
 
       isSubmitting = true;
       updateSubmitState();
